@@ -8,7 +8,7 @@
 /* ---------- topics ---------- */
 const T = {
   camRGB   : "/aima/hal/sensor/rgbd_head_front/rgb_image/compressed",
-  camCenter: "/aima/hal/sensor/rgb_head_rear/rgb_image/compressed",
+  camCenter: "/dashboard/unconfigured/center",
   camRear  : "/aima/hal/sensor/rgb_head_rear/rgb_image/compressed",
   camSL    : "/aima/hal/sensor/stereo_head_front_left/rgb_image/compressed",
   camSR    : "/aima/hal/sensor/stereo_head_front_right/rgb_image/compressed",
@@ -16,8 +16,14 @@ const T = {
   lidar    : "/aima/hal/sensor/lidar_chest_front/lidar_pointcloud",
   imu      : "/aima/hal/imu/chest/state",
   pmu      : "/aima/hal/pmu/state",
+  jointArms: "/aima/hal/joint/arm/state",
+  jointLegs: "/aima/hal/joint/leg/state",
+  jointWaist: "/aima/hal/joint/waist/state",
+  jointHead: "/aima/hal/joint/head/state",
+  basePose : "/odom",
   joints   : "/aima/hal/joint/state",
   odom     : "/slam/lidar_odom",
+  map      : "/map",
   slamCmd  : "/integrated_command",
   reloc    : "/relocalization_pose",
   vel      : "/aima/mc/locomotion/velocity",
@@ -70,6 +76,6 @@ const DEFAULTS = {
   url      : "ws://10.0.1.41:9090",
   ip       : "10.0.1.41",
   user     : "agibot",
-  throttle : 100,
+  throttle : 50,
   maxPts   : 14000,
 };

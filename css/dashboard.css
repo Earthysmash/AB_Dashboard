@@ -171,3 +171,10 @@ body.offline #offline{display:block}
 #offline h4 .th,#offline h4 .en,#offline .why .th,#offline .why .en{display:block}
 #offline .why code{font-family:var(--mono);background:var(--bg2);padding:1px 5px;
   border-radius:var(--rx);color:var(--cyan)}
+
+/* Shared robot profiles and navigation page */
+.robot-picker{display:flex;align-items:center;gap:8px;font-size:12px;white-space:nowrap}
+.robot-picker select{max-width:140px;padding:6px 10px}
+.binding-row{display:grid;gap:5px;margin:12px 0}.binding-row select{width:100%;min-width:0}.binding-row small{overflow-wrap:anywhere;color:var(--tx3)}
+.navigation-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}.navigation-grid .duo{grid-template-columns:1fr}.navigation-grid canvas{max-width:100%;height:auto}
+@media(max-width:1000px){.navigation-grid{grid-template-columns:1fr}.hd{flex-wrap:wrap}}

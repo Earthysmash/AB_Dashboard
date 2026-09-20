@@ -1,0 +1,16 @@
+{
+  "pnc_url": "http://192.168.100.110:53176",
+  "map_url": "http://192.168.100.110:50807",
+  "rpc_timeout_s": 0.8,
+  "observation_timeout_s": 1.5,
+  "confirmation_timeout_s": 15,
+  "transition_timeout_s": 3,
+  "clear_hold_s": 2,
+  "poll_s": 0.25,
+  "guest_min_distance_m": 0.8,
+  "guest_max_distance_m": 2.5,
+  "rooms": [
+    {"name": "Meeting room Alpha", "aliases": ["Alpha", "ห้องประชุมอัลฟ่า"], "map_id": 1, "point_id": 1},
+    {"name": "Reception", "aliases": ["Lobby", "ประชาสัมพันธ์"], "map_id": 1, "point_id": 2}
+  ]
+}

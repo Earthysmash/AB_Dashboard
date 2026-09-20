@@ -20,8 +20,8 @@ function drawLidar2D(){
   const cv=P("lidar2d"); if(!cv) return;
   const ctx=cv.getContext("2d"), w=cv.width, h=cv.height;
 
-  if(!App.cloud.length){
-    vizEmpty(ctx,w,h,"รอข้อมูล LiDAR …","waiting for LiDAR");
+  if(!App.cloud.length || (!App.sim && now()-App.cloudAt>2)){
+    vizEmpty(ctx,w,h,"รอข้อมูล LiDAR …",App.cloudError || "waiting for fresh LiDAR");
     setTx("lidar2dInfo","— pts");
     return;
   }
@@ -37,25 +37,24 @@ function drawLidar2D(){
   ctx.fillStyle="#22c55e";
   let n=0;
   for(const p of App.cloud){
-    if(p[2]<-0.9||p[2]>0.7) continue;
-    const x=cx+p[0]*scale, y=cy-p[1]*scale;
+    const x=cx-p[1]*scale, y=cy-p[0]*scale;
     if(x<0||x>w||y<0||y>h) continue;
     ctx.fillRect(x,y,1.7,1.7); n++;
   }
   ctx.fillStyle="#ef4444"; ctx.beginPath(); ctx.arc(cx,cy,4,0,7); ctx.fill();
-  setTx("lidar2dInfo",`${n} pts · ${Bus.hz(T.lidar).toFixed(1)} Hz`);
+  setTx("lidar2dInfo",`${n} pts · ${Bus.hz(T.lidar).toFixed(1)} Hz · ${App.cloudFrame || "demo"}`);
 }
 
 /* ---------------------------------------------------------- POINT CLOUD 3D */
-const PC = {yaw:0.6, pitch:0.42, zoom:34, spin:true, mode:"h", drag:null,
+const PC = {yaw:0.6, pitch:0.42, zoom:34, spin:false, mode:"h", drag:null,
             zmin:12, zmax:160, home:{yaw:0.6,pitch:0.42,zoom:34}};
 
 function drawPC(){
   const cv=P("pc3d"); if(!cv) return;
   const ctx=cv.getContext("2d"), w=cv.width, h=cv.height;
 
-  if(!App.cloud.length){
-    vizEmpty(ctx,w,h,"รอข้อมูล point cloud …","waiting for point cloud");
+  if(!App.cloud.length || (!App.sim && now()-App.cloudAt>2)){
+    vizEmpty(ctx,w,h,"รอข้อมูล point cloud …",App.cloudError || "waiting for fresh point cloud");
     setTx("pcInfo","— pts");
     return;
   }
@@ -71,10 +70,10 @@ function drawPC(){
   for(let i=0;i<pts.length;i+=step){
     const [X,Y,Z]=pts[i];
     const x1=X*cy-Y*sy, y1=X*sy+Y*cy;
-    const y2=y1*cp-Z*sp, z2=y1*sp+Z*cp;
-    const d=z2+9; if(d<0.6) continue;
+    const vertical=Z*cp-y1*sp, depth=y1*cp+Z*sp;
+    const d=depth+9; if(d<0.6) continue;
     const f=PC.zoom*9/d;
-    const sx=w/2+x1*f, sy2=h/2-y2*f*0.62;
+    const sx=w/2+x1*f, sy2=h/2-vertical*f;
     if(sx<0||sx>w||sy2<0||sy2>h) continue;
 
     const hue = PC.mode==="h"

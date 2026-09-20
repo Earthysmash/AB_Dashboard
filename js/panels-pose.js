@@ -1,107 +1,156 @@
 "use strict";
-/* ============================================================================
-   panels-pose.js — the articulated figure.
-
-   Segments are rebuilt every frame from gesture state, so a preset motion
-   actually animates the body instead of just logging a service call.
-   ========================================================================= */
-
-const RP = {yaw:0.5, pitch:0.18, zoom:1, drag:null,
-            zmin:0.4, zmax:3.2, home:{yaw:0.5,pitch:0.18,zoom:1}};
-
-/* Segment list: [a, b, thickness, shade] with a/b as [x,y,z] in metres. */
-function skeleton(t,g){
-  const sway=Math.sin(t*0.9)*0.012;
-  let lsh=-0.15, rsh=-0.15, lel=0.25, rel=0.25, hy=0, hp=0, kn=0.12, waist=0;
-
-  if(g){
-    const p=clamp((t-Mock.gestureT)/3.2,0,1), s=Math.sin(p*Math.PI);   /* ease in/out */
-    const osc=Math.sin(p*Math.PI*6);
-    if([1001,1002,3007,3010,2001,3011].includes(g)){ rsh=-0.15-s*2.0; rel=0.25+osc*s*0.55; }
-    if(g===1003||g===1009){ rsh=-0.15-s*1.0; rel=0.25+s*0.9; }
-    if(g===3002||g===3003){ rsh=-0.15-s*1.5; rel=0.25+s*1.2; }
-    if(g===1008||g===3015){ rsh=lsh=-0.15-s*1.1; rel=lel=0.25+Math.abs(osc)*s*0.5; }
-    if(g===1013){ rsh=-0.15-s*1.6; rel=0.25+s*1.5; }
-    if(g===3001){ waist=s*0.55; }
-    if(g===3008){ rsh=lsh=-0.15-s*1.2; rel=lel=0.25+s*1.3; }
-    if(g===1004||g===3012){ rsh=-0.15-s*1.8; rel=0.25+s*1.4; }
-    if(g===3004){ rsh=lsh=-0.15-s*2.3; rel=lel=0.25+s*1.1; }
-    if(g===3006){ hp=s*0.4; rsh=-0.15-s*0.6; }
-    if(g===3016){ rsh=-0.15-s*0.9; rel=0.25+osc*s*0.3; }
-    if(g===3018||g===3019){ rsh=lsh=-0.15-s*1.4; rel=lel=0.25+s*1.1; }
-    if(g===3013||g===3014){
-      rsh=-0.15-Math.abs(osc)*1.6; lsh=-0.15-Math.abs(osc)*1.6;
-      waist=osc*0.22; kn=0.12+Math.abs(osc)*0.25;
-    }
-    if(g===4001) hp=s*0.45*Math.sin(p*Math.PI*5);
-    if(g===4002) hy=s*0.6*Math.sin(p*Math.PI*5);
-    if(g===3009){ rsh=lsh=-0.15-s*1.6; rel=lel=1.4*s; }
-  }
-
-  const S=[];
-  const hip=[0,0,0.82+sway], nk=[0,0,1.30+sway];
-  const wx=Math.sin(waist)*0.10;
-  const chest=[wx,0,1.16+sway];
-
-  S.push([hip,chest,17,.82]);                       /* torso */
-  S.push([chest,[wx,0,nk[2]],14,.86]);
-
-  const hd=[wx+Math.sin(hy)*0.05, Math.sin(hp)*0.05, 1.44+sway];
-  S.push([[wx,0,nk[2]],hd,9,.9]);                   /* neck */
-  S.push([hd,[hd[0],hd[1],hd[2]+0.10],21,.95]);     /* head */
-
-  for(const [sgn,sh,el] of [[1,rsh,rel],[-1,lsh,lel]]){
-    const sp0=[wx+sgn*0.18,0,1.24+sway];
-    const ep=[sp0[0]+sgn*0.10, Math.sin(sh)*0.30, sp0[2]+Math.cos(sh)*-0.30];
-    const hp2=[ep[0]+sgn*0.03, ep[1]+Math.sin(sh+el)*0.28, ep[2]+Math.cos(sh+el)*-0.28];
-    S.push([sp0,ep,11,.78]); S.push([ep,hp2,9,.74]);
-    S.push([hp2,[hp2[0],hp2[1]+0.02,hp2[2]-0.03],10,.9]);
-  }
-
-  for(const sgn of [1,-1]){
-    const h0=[sgn*0.10,0,0.82+sway];
-    const k=[sgn*0.10,Math.sin(kn)*0.12,0.44];
-    const f=[sgn*0.10,Math.sin(kn)*0.16,0.05];
-    S.push([h0,k,13,.7]); S.push([k,f,11,.66]);
-    S.push([f,[sgn*0.10,f[1]+0.10,0.02],9,.8]);
-  }
-  return S;
+const RP={yaw:0.35,pitch:0.12,zoom:1,drag:null,zmin:0.5,zmax:2.5,home:{yaw:0.35,pitch:0.12,zoom:1}};
+const X2Pose={views:new Map(),geometries:new Map(),loading:null,loaded:0,error:'',received:0,positions:{},times:{},unknown:[],messageError:'',base:null,baseOrigin:null,baseAt:0};
+const X2Moving=X2Model.joints.filter(j=>j.type!=='fixed');
+const X2Names=new Set(X2Moving.map(j=>j.name));
+function resetRobotPose(){
+  X2Pose.received=0;X2Pose.positions={};X2Pose.times={};X2Pose.messageError='';X2Pose.base=null;X2Pose.baseOrigin=null;X2Pose.baseAt=0;
+  for(const view of X2Pose.views.values())view.angles={};
 }
-
+// AIMDK published body-group order, verified against the vendor joint-control reference.
+const X2JointGroups={
+  jointArms:['left','right'].flatMap(side=>['shoulder_pitch','shoulder_roll','shoulder_yaw','elbow','wrist_yaw','wrist_pitch','wrist_roll'].map(n=>side+'_'+n+'_joint')),
+  jointLegs:['left','right'].flatMap(side=>['hip_pitch','hip_roll','hip_yaw','knee','ankle_pitch','ankle_roll'].map(n=>side+'_'+n+'_joint')),
+  jointWaist:['waist_yaw_joint','waist_pitch_joint','waist_roll_joint'],jointHead:['head_yaw_joint','head_pitch_joint']
+};
+function decodeRobotJoints(m,role='joints'){
+  let names=m.name,positions=m.position;
+  if(Array.isArray(m.joints)){
+    if(m.state?.value===4)throw Error('Robot joint group reports disconnected');
+    const order=X2JointGroups[role];
+    names=m.joints.map((j,i)=>{
+      const n=typeof j.name==='string'?j.name:'';
+      if(X2Names.has(n))return n;
+      if(X2Names.has(n+'_joint'))return n+'_joint';
+      // Ordered fallback only for a documented group, exact expected length and unnamed/unqualified names.
+      if(order&&(m.joints.length===order.length||(role==='jointHead'&&m.joints.length===1))&&(!n||order[i].endsWith('_'+n+'_joint')))return order[i];
+      return n;
+    });positions=m.joints.map(j=>j.position);
+  }
+  if(!Array.isArray(names)||!Array.isArray(positions)||names.length!==positions.length)throw Error('Expected named joint positions in radians');
+  const known=[],unknown=[];
+  for(let i=0;i<names.length;i++){
+    const name=X2Names.has(names[i])?names[i]:names[i]+'_joint';
+    if(!X2Names.has(name)){unknown.push(names[i]);continue;}
+    if(!Number.isFinite(positions[i]))throw Error('Invalid joint position; frame rejected');
+    known.push([name,positions[i]]);
+  }
+  if(!known.length)throw Error('No joint names match the v1.3.0 URDF');
+  return {known,unknown};
+}
+for(const role of ['joints',...Object.keys(X2JointGroups)])Bus.on(T[role],m=>{
+  if(m.__mock||RobotProfiles.id!=='x2')return;
+  try{
+    const {known,unknown}=decodeRobotJoints(m,role);
+    for(const [name,value] of known){X2Pose.positions[name]=value;X2Pose.times[name]=now();}
+    X2Pose.received=now();X2Pose.unknown=unknown;X2Pose.messageError='';
+  }catch(e){X2Pose.messageError=e.message;}
+});
+Bus.on(T.basePose,m=>{
+  if(App.sim||RobotProfiles.id!=='x2')return;
+  if(!['base_link','pelvis'].includes(m.child_frame_id))return;
+  const p=m.pose?.pose?.position,q=m.pose?.pose?.orientation;
+  if(!p||!q||![p.x,p.y,p.z,q.x,q.y,q.z,q.w].every(Number.isFinite)||Math.hypot(q.x,q.y,q.z,q.w)<0.001)return;
+  X2Pose.base={p,q};X2Pose.baseOrigin??={...p};X2Pose.baseAt=now();
+});
+function loadX2Meshes(){
+  if(X2Pose.loading)return X2Pose.loading;
+  X2Pose.loading=(async()=>{
+    // Sequential loading limits peak memory while parsing the full CAD meshes.
+    for(const asset of X2Model.meshes){
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');script.src='assets/x2-ultra-v1.3.0/'+asset.name+'.js';
+        script.onload=()=>{script.remove();resolve();};script.onerror=()=>{script.remove();reject(Error('Could not load '+asset.name));};document.head.append(script);
+      });
+      const packed=window.X2MeshData[asset.name];
+      const p=b64bytes(packed.position),i=b64bytes(packed.index);
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(p.buffer),3));
+      geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(i.buffer),1));geometry.computeVertexNormals();geometry.computeBoundingSphere();
+      X2Pose.geometries.set(asset.name,geometry);delete window.X2MeshData[asset.name];X2Pose.loaded++;
+    }
+  })().catch(e=>{X2Pose.error=e.message;log('X2 model: '+e.message,'e');});
+  return X2Pose.loading;
+}
+function urdfOrigin(group,item){group.position.fromArray(item.xyz);group.quaternion.setFromEuler(new THREE.Euler(...item.rpy,'ZYX'));}
+function createX2View(cv){
+  const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0x090d18);renderer.outputColorSpace=THREE.SRGBColorSpace;
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(37,1,0.02,100);camera.up.set(0,0,1);
+  scene.add(new THREE.HemisphereLight(0xeaf1ff,0x52576e,2.5));
+  const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(3,-2,5);scene.add(key);
+  const rim=new THREE.DirectionalLight(0xa9b9ff,2);rim.position.set(-2,3,3);scene.add(rim);
+  const root=new THREE.Group(),links=new Map(),joints=new Map();scene.add(root);
+  for(const link of X2Model.links){
+    const group=new THREE.Group();group.name=link.name;links.set(link.name,group);
+    for(const visual of link.visuals){
+      const material=new THREE.MeshStandardMaterial({color:new THREE.Color(...visual.color.slice(0,3)),roughness:0.62,metalness:0.14});
+      const mesh=new THREE.Mesh(X2Pose.geometries.get(visual.mesh),material);urdfOrigin(mesh,visual);mesh.scale.fromArray(visual.scale);group.add(mesh);
+    }
+  }
+  const children=new Set();
+  for(const j of X2Model.joints){
+    const origin=new THREE.Group(),motion=new THREE.Group();urdfOrigin(origin,j);origin.add(motion);motion.add(links.get(j.child));links.get(j.parent).add(origin);children.add(j.child);
+    if(j.type!=='fixed')joints.set(j.name,{node:motion,axis:new THREE.Vector3(...j.axis).normalize(),type:j.type});
+  }
+  for(const [name,link] of links)if(!children.has(name))root.add(link);
+  root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);const lift=-box.min.z;root.position.z=lift;
+  const height=box.max.z-box.min.z;
+  const grid=new THREE.GridHelper(6,30,0x414970,0x202941);grid.rotation.x=Math.PI/2;grid.position.z=-0.005;scene.add(grid);
+  const view={renderer,scene,camera,root,joints,links,lift,height,angles:{},last:now(),drawAt:0};X2Pose.views.set(cv,view);return view;
+}
+function demoJointPositions(){
+  const out={},g=Mock.gesture,t=Mock.t;
+  // Illustrative joint-space previews only; these are not vendor motion trajectories.
+  if(!g)return out;
+  const phase=clamp((t-Mock.gestureT)/3.2,0,1),s=Math.sin(phase*Math.PI),wave=Math.sin(phase*Math.PI*6);
+  if(g===4001)out.head_pitch_joint=0.35*s*wave;
+  else if(g===4002)out.head_yaw_joint=0.6*s*wave;
+  else if(g===3001)out.waist_pitch_joint=0.35*s;
+  else{
+    out.right_shoulder_pitch_joint=-1.2*s;out.right_elbow_joint=-0.7*s+0.25*s*wave;
+    if([1008,3015,3008,3004,3013,3014].includes(g)){out.left_shoulder_pitch_joint=-1.2*s;out.left_elbow_joint=-0.7*s-0.25*s*wave;}
+    if([3013,3014].includes(g)){out.waist_yaw_joint=0.18*s*wave;out.left_knee_joint=0.25*s*(1+wave);out.right_knee_joint=0.25*s*(1-wave);}
+  }
+  return out;
+}
+function poseStatus(text,ok=false){
+  const tag=document.getElementById('urdfTag');if(tag){tag.textContent=text;tag.className='tag '+(ok?'ok':'');}
+  const state=P('poseState');if(state)state.textContent=text;
+}
 function drawPose(){
-  const cv=P("pose"); if(!cv) return;
-  const ctx=cv.getContext("2d"), w=cv.width, h=cv.height;
-  ctx.fillStyle="#05070d"; ctx.fillRect(0,0,w,h);
-
-  const cy=Math.cos(RP.yaw), sy=Math.sin(RP.yaw),
-        cp=Math.cos(RP.pitch), sp=Math.sin(RP.pitch);
-  const F=118*RP.zoom, ox=w/2, oy=h*0.80;
-
-  /* Orthographic: world Z stays screen-up so the figure reads as standing;
-     the yaw-rotated Y feeds a slight vertical skew plus the depth sort key. */
-  const proj=p=>{
-    const x1=p[0]*cy-p[1]*sy, y1=p[0]*sy+p[1]*cy;
-    return {x:ox+x1*F, y:oy-p[2]*F+y1*sp*0.42*F, d:y1*cp};
-  };
-
-  ctx.strokeStyle="#16233a"; ctx.lineWidth=1;
-  for(let i=-4;i<=4;i++){
-    const a=proj([i*0.4,-1.6,0]), b=proj([i*0.4,1.6,0]);
-    const c=proj([-1.6,i*0.4,0]), d=proj([1.6,i*0.4,0]);
-    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(d.x,d.y); ctx.stroke();
+  const cv=P('pose');if(!cv)return;
+  if(RobotProfiles.id!=='x2'){
+    cv.style.visibility='hidden';poseStatus('A2 model not supplied');return;
   }
-
-  const segs=skeleton(Mock.t,Mock.gesture)
-    .map(([a,b,t,sh])=>{ const A=proj(a), B=proj(b); return {A,B,t,sh,d:(A.d+B.d)/2}; })
-    .sort((p,q)=>p.d-q.d);
-
-  ctx.lineCap="round";
-  for(const s of segs){
-    ctx.strokeStyle="rgba(0,0,0,.55)"; ctx.lineWidth=s.t*RP.zoom+3;
-    ctx.beginPath(); ctx.moveTo(s.A.x,s.A.y); ctx.lineTo(s.B.x,s.B.y); ctx.stroke();
-    const v=Math.round(150*s.sh+38);
-    ctx.strokeStyle=`rgb(${v},${v+5},${v+12})`; ctx.lineWidth=s.t*RP.zoom;
-    ctx.beginPath(); ctx.moveTo(s.A.x,s.A.y); ctx.lineTo(s.B.x,s.B.y); ctx.stroke();
+  cv.style.visibility='visible';
+  if(X2Pose.error){poseStatus('Model error: '+X2Pose.error);return;}
+  if(X2Pose.loaded!==X2Model.meshes.length){loadX2Meshes();poseStatus('Loading X2 Ultra · '+X2Pose.loaded+'/'+X2Model.meshes.length+' meshes');return;}
+  let view=X2Pose.views.get(cv);
+  if(!view){try{view=createX2View(cv);}catch(e){X2Pose.error='WebGL unavailable: '+e.message;poseStatus(X2Pose.error);return;}}
+  const time=now(),dt=Math.min(time-view.last,0.1);if(time-view.drawAt<1/30)return;view.last=time;view.drawAt=time;
+  const target=App.sim?demoJointPositions():X2Pose.positions;
+  for(const [name,joint] of view.joints){
+    const value=target[name]??0,old=view.angles[name]??value;
+    const valueNow=App.sim||time-(X2Pose.times[name]||0)<1.5?old+(value-old)*(1-Math.exp(-dt/0.045)):value;
+    view.angles[name]=valueNow;
+    if(joint.type==='prismatic')joint.node.position.copy(joint.axis).multiplyScalar(valueNow);
+    else joint.node.quaternion.setFromAxisAngle(joint.axis,valueNow);
   }
+  view.root.position.set(0,0,view.lift);view.root.quaternion.identity();
+  if(!App.sim&&X2Pose.base){
+    const {p,q}=X2Pose.base,o=X2Pose.baseOrigin;
+    view.root.position.set(p.x-o.x,p.y-o.y,view.lift+p.z-o.z);view.root.quaternion.set(q.x,q.y,q.z,q.w).normalize();
+  }
+  const focus=view.root.position.clone();focus.z+=view.height*0.5-view.lift;
+  const distance=view.height*2.25/RP.zoom,azimuth=RP.yaw,elevation=clamp(0.12+RP.pitch,-0.8,1.25);
+  view.camera.position.set(focus.x+distance*Math.cos(azimuth)*Math.cos(elevation),focus.y+distance*Math.sin(azimuth)*Math.cos(elevation),focus.z+distance*Math.sin(elevation));view.camera.lookAt(focus);
+  const width=Math.max(1,cv.clientWidth),height=Math.max(1,Math.round(width*0.85));
+  if(cv._viewWidth!==width){view.renderer.setSize(width,height,false);cv._viewWidth=width;view.camera.aspect=width/height;view.camera.updateProjectionMatrix();}
+  view.renderer.render(view.scene,view.camera);
+  const fresh=Object.values(X2Pose.times).filter(t=>time-t<1.5).length;
+  if(App.sim)poseStatus('X2 Ultra v1.3.0 · simulated preview');
+  else if(X2Pose.messageError)poseStatus(X2Pose.messageError);
+  else if(!X2Pose.received)poseStatus('X2 Ultra v1.3.0 · waiting for joint states');
+  else if(!fresh)poseStatus('Joint data stale · last pose held');
+  else poseStatus('X2 Ultra · '+fresh+'/'+X2Moving.length+' joints live',fresh===X2Moving.length);
 }

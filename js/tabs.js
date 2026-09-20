@@ -25,6 +25,7 @@ const Tabs = {
        into Live mode would show the operator a room that is not there. */
     if(sim!==App.sim){
       App.sim=sim;
+      clearSensorState();
       App.cloud=[]; App.depthBuf=null; App.depthW=App.depthH=0;
       App.mapGrid=null; App.mapping=false;
       App.imu={w:1,x:0,y:0,z:0};
@@ -43,13 +44,13 @@ const Tabs = {
       setConn("โหมดสาธิต · demo","warn");
       $("#sMode").textContent="SIMULATED";
       PC.spin=true;
-      App.mapping=true; ensureGrid();       /* let the map fill while reading */
+      App.mapping=false;       /* let the map fill while reading */
       log("เข้าสู่โหมดสาธิต — ข้อมูลจำลองทั้งหมด","w");
     }else if(name==="live"){
       reflectConn();
       /* Only ask for topics if there is a socket to ask down. Otherwise this
          would log a connection failure every time the tab is touched. */
-      if(ros.connected) discover();
+      if(ros.connected||rosSoc0.connected) discover();
     }
 
     if(location.hash.slice(1)!==name) history.replaceState(null,"","#"+name);

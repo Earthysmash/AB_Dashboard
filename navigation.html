@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgiBot Navigation</title>
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/receptionist.css">
+</head>
+<body data-page="navigation">
+<header><div class="hd"><div class="logo">⌖</div><div><div class="ttl">AgiBot <b data-robot-name>X2 Ultra</b> <span>Navigation</span></div><div class="sttl">Live scans · Robot SLAM map · ROS 2 topics</div></div><div class="sp"></div>
+<label class="robot-picker">Robot <select id="robotModel" aria-label="Robot model"><option value="x2">X2 Ultra</option><option value="a2">A2 Ultra</option></select></label><a class="hbtn" href="x2_command_center.html">← Dashboard</a><button class="hbtn" id="topicsBtn">Topics</button><button class="hbtn" id="setBtn">Connection</button></div></header>
+<main class="wrap"><div class="srail"><span id="sConn" class="spill">Disconnected</span><span id="sTopics">—</span><span class="sp"></span><span>Live data only · View in sensor frame</span></div>
+<p class="note"><a href="navigation_demo.html">↗ Navigation sandbox / ทดลองคลิกแผนที่และวางหุ่นยนต์</a> — offline path preview, no robot commands.</p>
+<div class="note">Connect SOC1 and, if needed, SOC0 in Connection. Choose LiDAR, odometry and map sources in Topics. SLAM is produced on the robot. A2 receptionist controls below use a separate Python connection and can request movement.</div>
+<section class="card receptionist" aria-labelledby="recTitle">
+<details style="padding:14px"><summary>📖 Connection &amp; map import / วิธีเชื่อมต่อและนำเข้าแผนที่</summary>
+<p>1. ต่อ LAN/AP แล้วเปิด PowerShell / Join LAN or robot AP, then open PowerShell: <code>ssh USER@ROBOT_IP</code></p>
+<p>2. ใน SSH เปิด ROS environment ของผู้ผลิต แล้วตรวจ topic / In SSH, load the vendor ROS environment and run: <code>ros2 topic list -t</code></p>
+<p>3. เปิด rosbridge ที่ติดตั้งไว้ / Start the installed bridge: <code>ros2 launch rosbridge_server rosbridge_websocket_launch.xml</code></p>
+<p>4. ใน Connection ใส่ / Enter <code>ws://ROBOT_IP:9090</code>, then choose the LiDAR/map sources in Topics. ใช้ AP ได้โดยไม่มีอินเทอร์เน็ตถ้าติดตั้งแพ็กเกจไว้แล้ว / Installed packages work offline over AP.</p>
+<p>5. สำหรับ A2 v2.1 รันสคริปต์ export บน Orin แล้วคัดลอก JSON กลับมา / For A2 v2.1, run <code>python3 export-a2-map.py --output a2-map.json</code> on Orin after copying the script from tools/. Copy the result to your PC with scp and click ↥ Import map.</p>
+<p>นำเข้าได้เฉพาะ PNG หรือ AimDK map JSON เป็นภาพตัวอย่าง ไม่เปลี่ยนแผนที่หุ่นยนต์ / PNG or AimDK map JSON imports are previews only. Full commands: <a href="MAP_IMPORT.md">MAP_IMPORT.md</a>. Use ☀/☾ in the header to change theme.</p>
+</details>
+<h3 id="recTitle">Receptionist <span class="tag">A2 Ultra · AimDK 2.1</span><span id="recBadge" class="tag">Offline</span></h3>
+<div class="body">
+<p id="recModelNote">Select A2 Ultra to use receptionist controls.</p>
+<div class="rec-connect"><label>Session token<input id="recToken" type="password" autocomplete="off" placeholder="RECEPTIONIST_TOKEN"></label><button id="recConnect" class="pb">Connect supervisor</button><button id="recDisconnect" class="pb gray" disabled>Disconnect panel</button></div>
+<p class="note">Open this page through the Python server using the SSH tunnel. The token stays in memory. Disconnecting this panel does not stop an active trip.</p>
+<div class="rec-layout"><div><label for="recRoom">Destination</label><select id="recRoom" disabled><option value="">Connect to load configured rooms</option></select><div class="rec-actions"><button class="pb" id="recSelect" disabled>Select room</button><button class="pb g" id="recConfirm" disabled>Confirm trip</button><button class="pb" id="recResume" disabled>Resume</button><button class="pb r" id="recStop" disabled>Stop / cancel</button></div></div>
+<div class="rec-status" aria-live="polite"><strong id="recState">Not connected</strong><p id="recReason">No robot commands have been sent.</p><dl><dt>Room</dt><dd id="recDestination">—</dd><dt>Navigation</dt><dd id="recNav">—</dd><dt>Visitor</dt><dd id="recGuest">—</dd></dl></div></div>
+<p id="recMessage" role="status"></p><p class="note">Fresh health, obstacle, visitor and motion feedback is required before a trip. Software Stop requests cancellation; use the robot’s independent stop if stopping is unconfirmed.</p>
+</div></section>
+<div class="navigation-grid"><section><h2>Live LiDAR</h2>    <div class="duo">
+      <div class="card">
+        <h3>Lidar</h3>
+        <div class="body"><div class="viz">
+          <canvas id="lidar2d" width="420" height="330"></canvas>
+          <div class="ov" id="lidar2dInfo">— pts</div>
+        </div></div>
+      </div>
+      <div class="card">
+        <h3>Lidar 3D <span class="sub">(Point Cloud)</span>
+          <span class="seg"><button id="pcH" class="on">ความสูง</button><button id="pcR">ระยะ</button></span>
+        </h3>
+        <div class="body">
+          <label class="sw" style="margin-bottom:8px">
+            <input type="checkbox" id="pcSpin"><i></i><span style="font-size:11px">หมุนอัตโนมัติ</span></label>
+          <div class="viz">
+            <canvas id="pc3d" width="420" height="300"></canvas>
+            <div class="ov">ลาก = หมุน · Shift+ล้อ = ซูม</div>
+            <div class="ov r" id="pcInfo">— pts</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<div class="note">Top view: ±6.2 m, all heights in the incoming sensor frame. +X points up and +Y left; no robot-frame transform is assumed. Drag to rotate; Shift + wheel to zoom. Rotation is a viewing control, not scanner motion.</div></section>
+<section class="card"><h3>Robot SLAM map <span class="tag">nav_msgs/OccupancyGrid</span></h3><div class="body"><label class="sw"><input id="mapShow" type="checkbox" checked><i></i>Show map</label><div class="viz"><canvas id="map" width="700" height="560"></canvas><div class="ov" id="mapInfo">Waiting for map topic</div></div><p class="note">Maps refresh when published. No points are accumulated in the browser. An odometry marker is omitted until a map-to-odom transform can be verified.</p><div id="navPose" class="note">Odometry: waiting</div></div></section></div>
+<section class="card"><h3>Connection and sensor diagnostics</h3><div class="body"><p id="navHealth">Waiting for data</p><div id="logs" class="logs"></div></div></section></main>
+<!-- ======================= DISCOVERY MODAL ======================= -->
+<div class="modal" id="discModal"><div class="mc">
+  <h3><span>🔍 ROS 2 Topics ที่ตรวจพบ <span class="tag" id="discCount">0</span></span>
+    <button class="x" data-close>×</button></h3>
+  <div class="mb">
+    <div class="row" style="margin-bottom:11px">
+      <input type="text" id="discFilter" placeholder="กรอง…" style="flex:1">
+      <button class="pb gray" id="discRefresh">รีเฟรช</button>
+    </div>
+    <details open><summary>Panel topic bindings</summary><div id="topicBindings"></div><p>Hz measures messages delivered to this page after throttling. Unsubscribed topics have no rate measurement.</p></details>
+<table><thead><tr><th>Topic</th><th>Type</th><th style="width:74px">Hz</th>
+      <th style="width:86px">Dashboard</th></tr></thead>
+      <tbody id="discBody"></tbody></table>
+  </div>
+</div></div>
+
+<!-- ======================= SETTINGS MODAL ======================= -->
+<div class="modal" id="setModal"><div class="mc" style="max-width:560px">
+  <h3><span>⚙️ ตั้งค่าการเชื่อมต่อ</span><button class="x" data-close>×</button></h3>
+  <div class="mb">
+    <div class="fld"><label>SOC1 / primary rosbridge WebSocket URL</label>
+      <input type="text" id="cfgUrl" value="ws://10.0.1.41:9090"></div>
+    <div class="fld"><label>SOC0 rosbridge URL (optional)</label><input id="cfgSoc0" type="text" placeholder="ws://SOC0-IP:9090"></div>
+<div class="fld"><label>Throttle ภาพ (ms ต่อเฟรม)</label>
+      <input type="text" id="cfgThrottle" value="100"></div>
+    <div class="fld"><label>จุดสูงสุดของ Point Cloud ต่อเฟรม</label>
+      <input type="text" id="cfgMaxPts" value="14000"></div>
+    <label class="sw" style="margin-bottom:12px">
+      <input type="checkbox" id="cfgRetry" checked><i></i>
+      <span style="font-size:12px">ลองเชื่อมต่อใหม่อัตโนมัติทุก 10 วินาที</span></label>
+    <div class="row" style="margin:14px 0">
+      <button class="pb g" id="cfgConnect">เชื่อมต่อ</button>
+      <button class="pb r" id="cfgDisconnect">ตัดการเชื่อมต่อ</button>
+    </div>
+    <div class="note">
+      หน้าเว็บคุยกับ ROS 2 ผ่าน <b>rosbridge</b> เท่านั้น — HTML ต่อ DDS ตรง ๆ ไม่ได้<br><br>
+      บนหุ่นยนต์ (PC2) ให้รัน:<br>
+      <code>sudo apt install ros-humble-rosbridge-suite</code><br>
+      <code>ros2 launch rosbridge_server rosbridge_websocket_launch.xml</code><br><br>
+      ทำตามไม่ถูก? เปิดแท็บ <b>📖 วิธีเชื่อมต่อ</b> ด้านบน มีสอนทีละขั้นพร้อมคำแปล
+    </div>
+  </div>
+</div></div>
+
+<div id="toast"></div>
+<script src="js/config.js"></script><script src="js/core.js"></script><script src="js/rosbridge.js"></script><script src="js/robot-profiles.js"></script><script src="js/sensor-decoders.js"></script><script src="js/panels-lidar.js"></script><script src="js/panels-slam.js"></script><script src="js/discovery.js"></script><script src="js/navigation.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/receptionist.js"></script>
+<script src="js/room-editor.js"></script>
+<script src="js/navigation-extras.js"></script>
+</body></html>

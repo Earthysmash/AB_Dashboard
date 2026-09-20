@@ -9,12 +9,14 @@
    ========================================================================= */
 
 function guardMotion(){
+  if(!App.sim && !RobotProfiles.canCommand()){ toast("Topic inspection only for this robot","err"); return false; }
   if(App.estop){ toast("ระบบหยุดฉุกเฉินทำงานอยู่","err"); return false; }
   if(!App.motion){ toast("เปิดสวิตช์ “อนุญาตให้หุ่นยนต์เคลื่อนไหว” ก่อน","err"); return false; }
   return true;
 }
 
 async function callSvc(name,type,args,label){
+  if(!App.sim && !RobotProfiles.canCommand()) throw new Error("Command interface is not configured for this robot");
   log(`→ ${label} · ${name}`,"i");
   if(App.sim){
     await new Promise(r=>setTimeout(r,180));
@@ -94,6 +96,7 @@ function bindPointAt(){
 /* ------------------------------- SLAM (std_msgs/String on /integrated_command) */
 function bindSlam(){
   bindAll("mapStart",()=>{
+    if(!App.sim) return;
     App.mapping=true; ensureGrid();
     if(App.sim){ log("→ start_mapping (จำลอง)","s"); toast("เริ่มสร้างแผนที่"); return; }
     ros.advertise(T.slamCmd,"std_msgs/String");
@@ -102,6 +105,7 @@ function bindSlam(){
   });
 
   bindAll("mapStop",()=>{
+    if(!App.sim) return;
     App.mapping=false;
     const el=P("mapName");
     const nm=(el && el.value.trim()) || "map";
@@ -112,6 +116,7 @@ function bindSlam(){
   });
 
   bindAll("mapLoad",async()=>{
+    if(!App.sim) return;
     const el=P("mapName");
     const nm=(el && el.value.trim()) || "map";
     try{
@@ -138,6 +143,7 @@ function addMsg(text,who){
 
 /* Questions answerable straight from telemetry never need an LLM. */
 function localAnswer(q){
+  if(/ข้างหน้า|อะไร|มีอะไร/.test(q) && (!App.cloud.length || (!App.sim && now()-App.cloudAt>2))) return "No fresh LiDAR data. Open Navigation to inspect the scan.";
   const near=App.cloud
     .filter(p=>p[2]>-0.85 && p[2]<0.7 && Math.abs(Math.atan2(p[1],p[0]))<0.52)
     .map(p=>Math.hypot(p[0],p[1]));

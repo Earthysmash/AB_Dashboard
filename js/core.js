@@ -31,6 +31,7 @@ function log(msg,lvl="i"){
   while(el.children.length>400) el.firstChild.remove();
 }
 function b64bytes(b64){
+  if(typeof b64!=="string") return Uint8Array.from(b64);
   const s=atob(b64), n=s.length, a=new Uint8Array(n);
   for(let i=0;i<n;i++) a[i]=s.charCodeAt(i);
   return a;
@@ -73,7 +74,7 @@ const Bus = {
     /* Rate is counted before the gate: the topic list should report what the
        robot is genuinely sending, even while the Demo tab is on screen. */
     const r=this.rate.get(t) || {n:0,t0:now(),hz:0};
-    r.n++; const dt=now()-r.t0;
+    r.last=now(); r.n++; const dt=now()-r.t0;
     if(dt>=1){ r.hz=r.n/dt; r.n=0; r.t0=now(); }
     this.rate.set(t,r);
 
@@ -81,7 +82,7 @@ const Bus = {
 
     (this.m.get(t) || []).forEach(fn=>{ try{ fn(msg); }catch(e){ console.error(t,e); } });
   },
-  hz(t){ return (this.rate.get(t) || {hz:0}).hz; }
+  hz(t){ const r=this.rate.get(t); return r && now()-r.last<2 ? r.hz : 0; }
 };
 
 /* ------------------------------------------------------------ PREFERENCES

@@ -22,6 +22,12 @@ function depthColor(t){
 
 function drawDepth(){
   const cv=P("depth"); if(!cv) return;
+  const fresh=!App.sim && App.depthBuf && now()-App.depthAt<3;
+  const far=Number(document.getElementById('depthRange')?.value)||5;
+  if(fresh && cv._depthBuffer===App.depthBuf && cv._depthFar===far) return;
+  cv._depthFar=far;
+  cv._depthBuffer=fresh?App.depthBuf:null;
+  if(fresh){ cv.width=Math.min(640,App.depthW); cv.height=Math.round(cv.width*App.depthH/App.depthW); }
   const ctx=cv.getContext("2d"), w=cv.width, h=cv.height;
   let centre=0;
 
@@ -41,7 +47,7 @@ function drawDepth(){
     }
     ctx.putImageData(img,0,0);
 
-  }else if(App.depthBuf){
+  }else if(App.depthBuf && now()-App.depthAt<3){
     const img=ctx.createImageData(w,h);
     const dw=App.depthW, dh=App.depthH, buf=App.depthBuf;
     for(let y=0;y<h;y++){
@@ -49,7 +55,7 @@ function drawDepth(){
       for(let x=0;x<w;x++){
         const sx=(x*dw/w)|0, mm=buf[sy*dw+sx], i=(y*w+x)*4;
         if(!mm){ img.data[i]=img.data[i+1]=img.data[i+2]=8; img.data[i+3]=255; continue; }
-        const c=depthColor(clamp((mm/1000-0.35)/7.65,0,1));
+        const c=depthColor(clamp((mm/1000-0.2)/(far-0.2),0,1));
         img.data[i]=c[0]; img.data[i+1]=c[1]; img.data[i+2]=c[2]; img.data[i+3]=255;
       }
     }
@@ -57,10 +63,10 @@ function drawDepth(){
     centre=buf[((dh/2)|0)*dw+((dw/2)|0)]/1000;
 
   }else{
-    vizEmpty(ctx,w,h,"รอข้อมูล depth …","waiting for depth frames");
+    vizEmpty(ctx,w,h,"รอข้อมูล depth …",App.depthError || "waiting for fresh depth frames");
     setTx("depthAhead","ตรงหน้า — ม.");
     return;
   }
 
-  setTx("depthAhead",`ตรงหน้า ${centre.toFixed(2)} ม.`);
+  setTx("depthAhead",centre>0 ? `ตรงหน้า ${centre.toFixed(2)} ม.` : "ตรงหน้า — no return");
 }

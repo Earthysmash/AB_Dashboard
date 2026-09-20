@@ -1,170 +1,63 @@
-# X2 Command Center
+# AgiBot Dashboard — เริ่มต้น / Quick start
 
-Control dashboard for the **AgiBot X2 Ultra** humanoid.
-No build step, no npm, no CDN — clone and open
-[`x2_command_center.html`](x2_command_center.html) in a browser.
+นำเข้าแผนที่ผ่าน SSH/LAN และเปลี่ยนธีม Navigation / Map import over SSH/LAN and Navigation themes: [MAP_IMPORT.md — ไทย / English](MAP_IMPORT.md).
 
-It boots straight into **live mode** and starts looking for the robot. If
-nothing answers, the page says so and points you at the setup guide rather
-than sitting there looking broken.
+## ภาษาไทย
 
-Built against **AIMDK v1.0.0-ga424add**. Service payloads and preset-motion
-IDs are taken verbatim from the SDK's message definitions.
+1. ต่อคอมพิวเตอร์กับ LAN หรือ Wi-Fi AP ของหุ่นยนต์ **ไม่ต้องมีอินเทอร์เน็ต ถ้าติดตั้งแพ็กเกจไว้แล้ว**
+2. ทำตาม [คู่มือเชื่อมต่อ](CONNECTIONS.md): SSH → ตรวจ topic → เปิด rosbridge
+3. เปิด `x2_command_center.html` สำหรับกล้อง/Depth/ข้อมูลหุ่นยนต์ หรือ `navigation.html` สำหรับ LiDAR/แผนที่
+4. เลือก **Robot** ให้ตรงรุ่น กด **Connection** ใส่ `ws://ROBOT_IP:9090` โดยใช้ IP จริง
+5. กด **Topics** เลือก topic และ SOC ให้ตรงกับแต่ละช่อง
 
-## Three tabs
+หากเปิด HTML โดยตรงไม่ได้ ให้เปิด PowerShell ในโฟลเดอร์นี้แล้วรันคำสั่งด้านล่าง จากนั้นเปิด **http://127.0.0.1:8777/x2_command_center.html** ต้องมี Python บนคอมพิวเตอร์ คำสั่งนี้เปิดเว็บเท่านั้น ไม่ได้เปิด ROS
 
-**🤖 ใช้งานจริง · Live robot** — the default. Talks to the real X2 over
-rosbridge. Retries every 10 seconds while disconnected, so plugging the cable
-in is enough to bring it up; no reload needed.
-
-**🎬 โหมดสาธิต · Demo** — a guided walkthrough of every sensor, driven by a
-procedural engine. Each panel sits next to a short explanation of what the
-sensor is and what you are looking at. Nothing needs to be connected, and no
-command leaves the page. Use it to learn the dashboard before touching
-hardware, or to demo the robot's capabilities without the robot.
-
-**📖 วิธีเชื่อมต่อ · Setup guide** — step by step from "plug in the cable" to
-"read the topic list", in Thai and English side by side, written for someone
-who has never used SSH. Type your robot's IP and username once at the top and
-every command on the page rewrites itself to match. Every command has a copy
-button.
-
-Tabs are linkable (`#live`, `#demo`, `#guide`) and switchable with
-<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd>.
-
-## Live mode needs rosbridge
-
-HTML cannot speak DDS. There is no way around this: the browser has no
-participant, no discovery, no QoS. `rosbridge_server` is the bridge.
-
-On the robot (PC2, `10.0.1.41`):
-
-```bash
-sudo apt install -y ros-humble-rosbridge-suite
+```powershell
+python -m http.server 8777 --bind 127.0.0.1
 ```
 
-```bash
-ros2 launch rosbridge_server rosbridge_websocket_launch.xml
-```
+### เลือกคู่มือ
 
-Then in the dashboard: **ตั้งค่า → URL** `ws://10.0.1.41:9090` → **เชื่อมต่อ**.
-Or open the setup guide, type the IP, and press the green auto-fill button.
+| งาน | คู่มือ |
+|---|---|
+| LAN/AP, offline และ topic list | [CONNECTIONS.md — ไทย / English](CONNECTIONS.md) |
+| ลดขนาด image_raw และเพิ่ม Hz | [Sensor relay](sensor_bridge/README.md) |
+| A2 นำทางไปห้องต่าง ๆ | [Receptionist](receptionist/README.md) |
+| โมเดล X2 และข้อต่อ | [MODEL.md](MODEL.md) |
 
-On success the page calls `/rosapi/topics`, auto-subscribes to every endpoint
-it knows how to render, and **opens the topic list automatically**. The 🔍
-Topics button reopens it any time; it shows live Hz per topic and which ones
-the dashboard has bound.
+### การทำงานปัจจุบัน
 
-## Serving the file
+- กล้อง: รัน relay บนหุ่นยนต์ เลือก output topic แล้วตั้ง throttle **50 ms** เพื่อเป้าหมายสูงสุด **20 Hz** ค่าเก่าที่บันทึกไว้อาจยังเป็น 100 ms อัตราจริงขึ้นกับกล้องและเครือข่าย
+- Depth: raw `16UC1` หรือ `32FC1` ช่วงสีเริ่มต้น 0.2–5 เมตร ปรับได้ จุดไม่มีข้อมูลเป็นสีมืด
+- LiDAR: +X ขึ้น / +Y ซ้าย รวมทุกความสูงในกรอบเซนเซอร์ ไม่ได้แปลงเข้า map frame
+- แผนที่: แสดง `OccupancyGrid` จากหุ่นยนต์ เว็บไม่ได้ทำ SLAM เอง
+- A2 receptionist: ปุ่มนำทางส่งคำขอผ่าน Python supervisor ต้องใช้เซิร์ฟเวอร์และ SSH tunnel ตามคู่มือ ไม่ใช่พอร์ต 8777 ยังต้องเชื่อมต่อเซนเซอร์และเสียงจริง
+- คำสั่ง X2 เดิมและ A2 AimDK v2.1 ใช้คนละส่วน ไม่ใช้ payload แทนกัน
+- ทดสอบแบบ offline แล้ว แต่ยังไม่ได้ยืนยันกับหุ่นยนต์จริง ปุ่มหยุดบนเว็บไม่แทนระบบหยุดอิสระของหุ่นยนต์
 
-`file://` works — the code is deliberately split into plain `<script>` tags
-rather than ES modules, so double-clicking the HTML still works. Some browsers
-restrict WebSockets from `file://`, so for live mode you may need to serve it:
+## English
 
-```bash
-python3 -m http.server 8777
-```
+1. Join the robot's LAN or Wi-Fi AP. **Internet is unnecessary once required packages are installed.**
+2. Follow [CONNECTIONS.md](CONNECTIONS.md): SSH → check topics → start rosbridge.
+3. Open `x2_command_center.html` for cameras/depth/telemetry, or `navigation.html` for LiDAR/maps.
+4. Select **Robot**, open **Connection**, and enter `ws://ROBOT_IP:9090` using the real address.
+5. In **Topics**, select the correct topic and SOC for each panel.
 
-A page served over `https://` cannot open a plain `ws://` socket. Serve over
-`http://` or open the file locally.
+If direct HTML access fails, run the PowerShell command above from this folder and open **http://127.0.0.1:8777/x2_command_center.html**. Python must be installed locally. This serves the website only, not ROS.
 
-## Layout
+### Guides
 
-```
-x2_command_center.html    markup + script tags only
-css/theme.css             tokens, base elements, modals, toasts
-css/dashboard.css         the telemetry panels
-css/pages.css             tab shell, demo walkthrough, setup guide
-js/config.js              topics, services, motion + emoji IDs
-js/core.js                state, DOM helpers, the event bus, prefs
-js/rosbridge.js           rosbridge v2 client
-js/mock.js                procedural engine behind the demo
-js/panels-*.js            camera, lidar, depth, pose, imu, slam renderers
-js/commanding.js          everything that sends to the robot
-js/discovery.js           topic list
-js/guide-data.js          the setup guide, as bilingual data
-js/guide.js               guide renderer
-js/demo.js                demo walkthrough
-js/tabs.js                the three-way mode switch
-js/app.js                 connection lifecycle, render loop, boot
-```
+- [LAN/AP and offline topic discovery — Thai / English](CONNECTIONS.md)
+- [Raw camera compression and sensor relay](sensor_bridge/README.md)
+- [A2 receptionist and SSH tunnel](receptionist/README.md)
+- [X2 model and joint synchronization](MODEL.md)
 
-Load order in the HTML is the dependency order.
+### Current behavior
 
-## Design system
-
-Two type scales share one set of tokens, because this repo holds two different
-kinds of page.
-
-| | Live tab | Guide + Demo tabs |
-|---|---|---|
-| Scale | `--fs-*` — 13–15px, dense | `--ed-*` — 19px/1.7 |
-| Measure | full width | `--ed-measure`, ~57 chars |
-| Separation | cards and borders | `--ed-gap` rhythm, no cards |
-| Default theme | dark | light (guide only) |
-
-The Live tab is a control surface scanned at a glance while the robot is
-moving; the other two are documents read top to bottom. Applying the editorial
-scale to the instruments would fit about two panels on screen — so it stays
-where it belongs.
-
-Palette is adapted from the KKP Better article layout: one violet accent
-(`--blue`, shifted cooler and deeper than KKP's `#7A5DFF`), a lime signal
-(`--lime`) used only for "live", pill radii (`--rp`), and a shadow with no
-offset. Semantic colours (`--green` / `--amber` / `--red`) are deliberately
-**separate from the accent**, so an E-stop can never read as a branded button.
-
-Theme is three-state: `auto` follows the tab, `light` and `dark` pin it. The
-button in the header cycles them. All text passes WCAG AA (4.5:1) in both.
-
-Token *names* are stable — every panel stylesheet and all 17 JS modules
-reference them, so re-theming means changing values in `css/theme.css` only.
-
-## Panels
-
-| Panel | Source | Notes |
-|---|---|---|
-| กล้องสด | 5× `/rgb_image/compressed` | base64 JPEG straight into `<img>` |
-| IMU | `/aima/hal/imu/chest/state` | + artificial horizon from the quaternion |
-| Lidar | `lidar_pointcloud` | top-down, height-banded |
-| Lidar 3D | `lidar_pointcloud` | drag rotate · **Shift**+wheel zoom · dbl-click reset |
-| ความลึก | `depth_image` | 16UC1 mm → near-red/far-blue |
-| ท่าทางหุ่นยนต์ | joint state | articulated figure, animates gestures |
-| ผู้ช่วยเสียง | `PlayTts` | answers LiDAR/battery/mode questions from live data |
-| การโต้ตอบ | `SetMcPresetMotion`, `PlayEmoji` | IDs verbatim from `McPresetMotion.msg` |
-| แผนที่ | `/integrated_command` + odom | accumulates its own occupancy grid |
-
-## Safety
-
-Three interlocks, all verified:
-
-1. **อนุญาตให้หุ่นยนต์เคลื่อนไหว** gates every motion command. Gesture
-   buttons refuse while it is off.
-2. **หยุดฉุกเฉิน** latches, force-clears the motion switch, blocks it from
-   being re-enabled, and publishes twelve zero-velocity messages on
-   `/aima/mc/locomotion/velocity`.
-3. Facial expressions bypass the motion gate — they are screen-only.
-
-The demo tab enforces the same interlocks, so rehearsing there teaches the
-real workflow.
-
-## Known limits
-
-- **`GetStoredMapByName` returns metadata and a file path, not grid data.**
-  There is no map topic on the X2, so the map panel builds its own occupancy
-  grid by splatting LiDAR into the odom frame. That is a live exploration
-  view, not the robot's stored map.
-- **Emoji IDs are partly inferred.** Anchors (1 blink, 60 bored, 70 abnormal,
-  80 sleeping, 90 happy, 190 double-angry, 200 adore) come from
-  `py_examples/play_emoji.py`; the rest follow its 10-step spacing and need
-  confirming on hardware.
-- **ชี้ที่วัตถุตามสี needs a node that does not exist yet.** Colour detection
-  plus depth back-projection is not in the SDK — the button logs what it
-  would need.
-- **Preset-motion area is inferred**: head motions (4xxx) → `HEAD(4)`,
-  everything else → `RIGHT_HAND(2)`. Some two-handed motions may want
-  `LEFT_HAND(1)` as well.
-- The robot pose figure only animates in the demo. In live mode joint state is
-  not yet decoded, so the figure stands still.
-- Live mode is **untested against real hardware** — no SSH access yet. The
-  simulation path and every service payload have been verified offline.
+- Camera: run the relay, select its output and set throttle to **50 ms** for a target up to **20 Hz**. Saved settings may remain at 100 ms. Actual FPS depends on hardware and network.
+- Depth: raw `16UC1` or `32FC1`; adjustable colors default to 0.2–5 m. Invalid returns are dark.
+- LiDAR: +X up / +Y left, all heights, in the sensor frame; no map transform is assumed.
+- Map: displays a robot-generated `OccupancyGrid`; no browser SLAM.
+- A2 receptionist: can request navigation through its Python supervisor. Use its server/SSH tunnel, not port 8777. Real sensor/audio integration is still required.
+- Existing X2 commands and A2 AimDK v2.1 use separate interfaces; payloads are not interchangeable.
+- Offline tests passed; physical operation and performance remain unverified. Browser stop controls do not replace the robot's independent stop.

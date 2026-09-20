@@ -1,79 +1,95 @@
 "use strict";
-/* ============================================================================
-   discovery.js — ask rosbridge what the robot is publishing, show it, and
-   subscribe to everything the dashboard knows how to render.
-
-   The topic list is the single most useful screen for someone who has just
-   got SSH working: it answers "is the robot actually talking?" in one glance.
-   ========================================================================= */
-
-const BOUND = new Set(Object.values(T));
-
+const ROLES={
+  joints:["Robot joints (named / all)",["sensor_msgs/msg/JointState","aimdk_msgs/msg/JointStateArray"],33],
+  jointArms:["X2 arms",["aimdk_msgs/msg/JointStateArray"],33],
+  jointLegs:["X2 legs",["aimdk_msgs/msg/JointStateArray"],33],
+  jointWaist:["X2 waist",["aimdk_msgs/msg/JointStateArray"],33],
+  jointHead:["X2 head",["aimdk_msgs/msg/JointStateArray"],33],
+  basePose:["Robot base pose (optional)",["nav_msgs/msg/Odometry"],50],
+  camRGB:["Front RGB",["sensor_msgs/msg/CompressedImage"],33],
+  camCenter:["Centre RGB",["sensor_msgs/msg/CompressedImage"],33],
+  camRear:["Rear RGB",["sensor_msgs/msg/CompressedImage"],33],
+  camSL:["Stereo left",["sensor_msgs/msg/CompressedImage"],33],
+  camSR:["Stereo right",["sensor_msgs/msg/CompressedImage"],33],
+  depth:["Depth (raw)",["sensor_msgs/msg/Image"],100],
+  lidar:["LiDAR",["sensor_msgs/msg/PointCloud2","sensor_msgs/msg/LaserScan"],100],
+  map:["SLAM map",["nav_msgs/msg/OccupancyGrid"],500],
+  odom:["Odometry",["nav_msgs/msg/Odometry"],100],
+  imu:["IMU",["sensor_msgs/msg/Imu","aimdk_msgs/msg/ImuState"],100],
+  pmu:["Battery",[],1000]
+};
+const topicKey=d=>d.source+":"+d.name;
+const normalType=t=>t.includes("/msg/")?t:t.replace("/","/msg/");
+function eligible(role,d){ return ROLES[role][1].includes(normalType(d.type)) || (RobotProfiles.id==="x2"&&d.name===T[role]&&["imu","pmu","joints"].includes(role)); }
+function bindingFor(role){
+  const saved=RobotProfiles.current().bindings||{};
+  if(Object.prototype.hasOwnProperty.call(saved,role)) return App.discovered.find(d=>topicKey(d)===saved[role]&&eligible(role,d));
+  if(role.startsWith("joint")&&role!=="joints"&&bindingFor("joints"))return;
+  const choices=App.discovered.filter(d=>eligible(role,d) && (role!=="joints"||![T.jointArms,T.jointLegs,T.jointWaist,T.jointHead].includes(d.name)));
+  const exact=choices.filter(d=>d.name===T[role]);
+  if(exact.length===1) return exact[0];
+  // Never choose arbitrarily between cameras, sources or depth/color image topics.
+  if(["lidar","map","odom","imu","joints"].includes(role)&&choices.length===1) return choices[0];
+}
+let discoveryRun=0;
 async function discover(){
-  if(App.sim){
-    App.discovered=Object.entries(T).map(([k,v])=>({name:v,type:"(จำลอง / simulated)"}));
-    renderDisc(); reflectTopicCount();
-    return;
-  }
-  try{
-    const r=await ros.topics();
-    App.discovered=(r.topics || [])
-      .map((n,i)=>({name:n,type:(r.types || [])[i] || "?"}))
-      .sort((a,b)=>a.name.localeCompare(b.name));
-    log(`ตรวจพบ ${App.discovered.length} topics`,"s");
-    renderDisc(); reflectTopicCount();
-    autoSubscribe();
-    $("#discModal").classList.add("on");
-  }catch(e){
-    log("ดึงรายการ topic ไม่สำเร็จ: "+(e?.message || e),"e");
-  }
+  if(App.sim){renderDisc();return;}
+  const run=++discoveryRun;
+  const results=await Promise.all(Object.entries(Bridges).map(async([source,b])=>{
+    const ws=b.ws;
+    if(!b.connected) return [];
+    try{const r=await b.topics(); if(b.ws!==ws) return [];
+      return (r.topics||[]).map((name,i)=>({source,name,type:(r.types||[])[i]||"?"}));
+    }catch(e){log(source+": topic discovery failed: "+(e.message||JSON.stringify(e)),"e"); return [];}
+  }));
+  if(run!==discoveryRun||App.sim) return;
+  App.discovered=results.flat().sort((a,b)=>topicKey(a).localeCompare(topicKey(b)));
+  autoSubscribe(); renderDisc(); reflectTopicCount();
 }
-
 function autoSubscribe(){
-  const have=new Set(App.discovered.map(d=>d.name));
-  const typeOf=n=>(App.discovered.find(d=>d.name===n) || {}).type;
-  /* per-topic throttle floors: images are heavy, telemetry is cheap */
-  const want=[
-    [T.camRGB,300],[T.camCenter,300],[T.camRear,300],[T.camSL,400],[T.camSR,400],
-    [T.depth,200],[T.lidar,150],[T.imu,100],[T.pmu,1000],[T.odom,100],
-  ];
-  let n=0;
-  for(const [topic,thr] of want){
-    if(!have.has(topic)) continue;
-    ros.subscribe(topic,typeOf(topic),Math.max(thr,App.cfg.throttle));
-    n++;
-  }
-  log(`สมัครรับข้อมูล ${n} topics`,"s");
-  toast(`เชื่อมต่อแล้ว · ${n} topics`,"ok");
-
-  if(!n){
-    log("ไม่พบ topic ที่รู้จักเลย — rosbridge ต่อได้ แต่ node ของหุ่นยนต์อาจยังไม่ทำงาน","w");
+  const nav=document.body.dataset.page==="navigation";
+  const wanted=Object.keys(ROLES).filter(r=>nav?["lidar","map","odom"].includes(r):!["lidar","map","odom"].includes(r));
+  for(const [source,b] of Object.entries(Bridges)){
+    const desired=wanted.map(role=>({role,d:bindingFor(role)})).filter(x=>x.d?.source===source);
+    const signature=JSON.stringify([App.cfg.throttle,desired.map(x=>[x.role,x.d.name,x.d.type])]);
+    if(signature===b.signature&&b.subs.size) continue;
+    b.unsubscribeAll(); b.signature=signature;
+    for(const {role,d} of desired) b.subscribe(d.name,d.type,((role.startsWith("joint")||role==="basePose")?ROLES[role][2]:Math.max(ROLES[role][2],App.cfg.throttle)),T[role]);
   }
 }
-
-/* Topic count lives in the status rail: "how many of the things I know how to
-   draw are actually on this robot" is the fastest health check there is. */
-function reflectTopicCount(){
-  const el=$("#sTopics"); if(!el) return;
-  const total=App.discovered.length;
-  if(!total){ el.textContent="—"; return; }
-  const bound=App.discovered.filter(d=>BOUND.has(d.name)).length;
-  el.textContent=`${bound}/${total}`;
+function reflectTopicCount(){ const el=$("#sTopics"); if(el) el.textContent=App.discovered.length+" discovered"; }
+function renderBindings(){
+  const box=$("#topicBindings"); if(!box) return;
+  const nav=document.body.dataset.page==="navigation";
+  box.innerHTML="";
+  for(const [role,[label]] of Object.entries(ROLES)){
+    if(nav?!["lidar","map","odom"].includes(role):["lidar","map","odom"].includes(role)) continue;
+    const row=document.createElement("label");row.className="binding-row";row.append(label);
+    const select=document.createElement("select");select.setAttribute("aria-label",label+" topic");
+    const saved=RobotProfiles.current().bindings||{},active=bindingFor(role);
+    select.add(new Option("Automatic (only an unambiguous match)","auto"));
+    select.add(new Option("Disabled / no topic",""));
+    const matches=App.discovered.filter(d=>eligible(role,d));
+    for(const d of matches) select.add(new Option(d.source.toUpperCase()+" · "+d.name,topicKey(d)));
+    const value=Object.prototype.hasOwnProperty.call(saved,role)?saved[role]:"auto";
+    if(value&&value!=="auto"&&!matches.some(d=>topicKey(d)===value)) select.add(new Option("Unavailable · "+value,value));
+    select.value=value;
+    select.onchange=()=>{
+      const bindings=RobotProfiles.current().bindings||(RobotProfiles.current().bindings={});
+      if(select.value==="auto") delete bindings[role]; else bindings[role]=select.value;
+      RobotProfiles.save(); clearSensorState(role);autoSubscribe();renderDisc();
+    };
+    const status=document.createElement("small");status.textContent=active?active.source.toUpperCase()+" · "+active.name:"No binding — select a compatible topic";
+    row.append(select,status);box.append(row);
+  }
 }
-
 function renderDisc(){
-  const f=$("#discFilter").value.toLowerCase();
-  const rows=App.discovered.filter(d=>
-    !f || d.name.toLowerCase().includes(f) || (d.type || "").toLowerCase().includes(f));
-
+  const filter=$("#discFilter"); if(!filter) return;
+  const f=filter.value.toLowerCase();
   $("#discCount").textContent=App.discovered.length;
-  $("#discBody").innerHTML = rows.map(d=>{
-    const hz=Bus.hz(d.name), used=BOUND.has(d.name);
-    return `<tr>
-      <td class="m">${esc(d.name)}</td>
-      <td class="m" style="color:var(--tx3)">${esc(d.type)}</td>
-      <td class="m" style="color:${hz>0?"var(--green)":"var(--tx3)"}">${hz>0?hz.toFixed(1):"—"}</td>
-      <td>${used?'<span class="tag ok">ผูกแล้ว</span>':'<span class="tag">—</span>'}</td>
-    </tr>`;
-  }).join("") || `<tr><td colspan="4" style="color:var(--tx3);padding:16px">ไม่พบ / no match</td></tr>`;
+  $("#discBody").innerHTML=App.discovered.filter(d=>(topicKey(d)+" "+d.type).toLowerCase().includes(f)).map(d=>{
+    const hz=Bus.hz(topicKey(d)),used=Bridges[d.source].subs.has(d.name);
+    return '<tr><td class="m">'+esc(d.source.toUpperCase()+" · "+d.name)+'</td><td class="m">'+esc(d.type)+'</td><td>'+ (used?(hz>0?hz.toFixed(1):"Waiting / stale"):"Not subscribed")+'</td><td>'+(used?"Subscribed":"—")+'</td></tr>';
+  }).join("")||'<tr><td colspan="4">No discovered topics. Connect a bridge, then refresh.</td></tr>';
+  renderBindings();
 }

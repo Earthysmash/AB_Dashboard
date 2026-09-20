@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgiBot X2 Control Dashboard</title>
+<title>AgiBot Robot Dashboard</title>
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/dashboard.css">
 <link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/shell.css">
 </head>
 <body>
 
@@ -14,11 +15,13 @@
   <div class="hd">
     <div class="logo">🤖</div>
     <div>
-      <div class="ttl">AgiBot X2 <span>Control Dashboard</span></div>
+      <div class="ttl">AgiBot <b data-robot-name>X2 Ultra</b> <span>Control Dashboard</span></div>
       <div class="sttl">Physical AI · การสั่งงานหุ่นยนต์ด้วยเสียงภาษาไทย</div>
     </div>
     <div class="sp"></div>
-    <span id="clock">--:--:--</span>
+    <label class="robot-picker">Robot <select id="robotModel" aria-label="Robot model"><option value="x2">X2 Ultra</option><option value="a2">A2 Ultra</option></select></label>
+
+<span id="clock">--:--:--</span>
     <button class="hbtn" id="topicsBtn" title="รายการ ROS 2 topics">🔍 Topics</button>
     <button class="hbtn" id="themeBtn" title="สลับธีม">☀️</button>
     <button class="hbtn" id="setBtn">⚙️ ตั้งค่า</button>
@@ -59,12 +62,6 @@
 
     <!-- The four numbers actually watched while the robot moves. Every one is
          derived from data already arriving — none is a placeholder. -->
-    <div class="kpis">
-      <div class="kpi idle" id="kClear"><b>ระยะโล่งด้านหน้า</b><u>—<small>ม.</small></u></div>
-      <div class="kpi idle" id="kLidar"><b>LiDAR</b><u>—<small>Hz</small></u></div>
-      <div class="kpi idle" id="kPts"><b>จุดต่อเฟรม</b><u>—</u></div>
-      <div class="kpi idle" id="kPose"><b>ตำแหน่ง x, y</b><u>—</u></div>
-    </div>
   </div>
 
 <!-- ======================================================== TAB · LIVE -->
@@ -102,56 +99,15 @@
       <div class="body"><div class="cams" id="cams"></div></div>
     </div>
 
-    <div class="duo">
-      <div class="card">
-        <h3>Lidar</h3>
-        <div class="body"><div class="viz">
-          <canvas id="lidar2d" width="420" height="330"></canvas>
-          <div class="ov" id="lidar2dInfo">— pts</div>
-        </div></div>
-      </div>
-      <div class="card">
-        <h3>Lidar 3D <span class="sub">(Point Cloud)</span>
-          <span class="seg"><button id="pcH" class="on">ความสูง</button><button id="pcR">ระยะ</button></span>
-        </h3>
-        <div class="body">
-          <label class="sw" style="margin-bottom:8px">
-            <input type="checkbox" id="pcSpin" checked><i></i><span style="font-size:11px">หมุนอัตโนมัติ</span></label>
-          <div class="viz">
-            <canvas id="pc3d" width="420" height="300"></canvas>
-            <div class="ov">ลาก = หมุน · Shift+ล้อ = ซูม</div>
-            <div class="ov r" id="pcInfo">— pts</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <div class="card">
       <h3>ความลึก (Depth)<span class="tag" id="depthAhead">ตรงหน้า — ม.</span></h3>
+      <label style="display:block;padding:8px 14px">Live depth range: 0.2 m – <select id="depthRange" aria-label="Live depth far range"><option value="3">3 m</option><option value="5" selected>5 m</option><option value="8">8 m</option><option value="12">12 m</option></select></label>
       <div class="body"><div class="viz">
         <canvas id="depth" width="640" height="400"></canvas>
         <div class="ov">ใกล้ <span style="color:#ef4444">●</span> — <span style="color:#3b82f6">●</span> ไกล</div>
       </div></div>
     </div>
 
-    <div class="card">
-      <h3>แผนที่ (SLAM)<span class="tag">สร้างแผนที่ขณะเดินสำรวจ</span></h3>
-      <div class="body">
-        <div class="row" style="margin-bottom:9px">
-          <button class="ab" data-act="mapStart">🅰 เริ่มสร้างแผนที่</button>
-          <input type="text" id="mapName" value="map2" style="width:118px">
-          <button class="ab" data-act="mapStop">🅱 หยุด+บันทึก</button>
-          <button class="ab" data-act="mapLoad">🗺 ดึงแผนที่มาแสดง</button>
-        </div>
-        <label class="sw" style="margin-bottom:9px">
-          <input type="checkbox" id="mapShow" checked><i></i>
-          <span style="font-size:11px">แสดงแผนที่แล้ว</span></label>
-        <div class="viz">
-          <canvas id="map" width="700" height="560"></canvas>
-          <div class="ov" id="mapInfo">— × — · — ม./ช่อง</div>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- ============ RIGHT ============ -->
@@ -175,12 +131,12 @@
 
     <div class="card">
       <h3>ท่าทางหุ่นยนต์ (Live)
-        <span><span class="tag live" style="margin-right:5px">จับทิศกลาง</span>
-        <span class="tag ok" id="urdfTag">โหลดโมเดลครบแล้ว</span></span>
+        <span>
+        <span class="tag ok" id="urdfTag">กำลังโหลด X2 Ultra v1.3.0</span></span>
       </h3>
       <div class="body"><div class="viz">
-        <canvas id="pose" width="440" height="320"></canvas>
-        <div class="ov">ลาก = หมุน · Shift+ล้อ = ซูม · โมเดลจาก URDF ทรงกระบอก AgiBot</div>
+        <canvas id="pose" width="440" height="374" aria-label="X2 Ultra joint state viewer"></canvas>
+        <div class="ov">ลาก = หมุน · Shift+ล้อ = ซูม · X2 Ultra · URDF v1.3.0</div>
       </div></div>
     </div>
 
@@ -252,7 +208,8 @@
       <input type="text" id="discFilter" placeholder="กรอง…" style="flex:1">
       <button class="pb gray" id="discRefresh">รีเฟรช</button>
     </div>
-    <table><thead><tr><th>Topic</th><th>Type</th><th style="width:74px">Hz</th>
+    <details open><summary>Panel topic bindings</summary><div id="topicBindings"></div><p>Hz measures messages delivered to this page after throttling. Unsubscribed topics have no rate measurement.</p></details>
+<table><thead><tr><th>Topic</th><th>Type</th><th style="width:74px">Hz</th>
       <th style="width:86px">Dashboard</th></tr></thead>
       <tbody id="discBody"></tbody></table>
   </div>
@@ -262,9 +219,10 @@
 <div class="modal" id="setModal"><div class="mc" style="max-width:560px">
   <h3><span>⚙️ ตั้งค่าการเชื่อมต่อ</span><button class="x" data-close>×</button></h3>
   <div class="mb">
-    <div class="fld"><label>rosbridge WebSocket URL</label>
+    <div class="fld"><label>SOC1 / primary rosbridge WebSocket URL</label>
       <input type="text" id="cfgUrl" value="ws://10.0.1.41:9090"></div>
-    <div class="fld"><label>Throttle ภาพ (ms ต่อเฟรม)</label>
+    <div class="fld"><label>SOC0 rosbridge URL (optional)</label><input id="cfgSoc0" type="text" placeholder="ws://SOC0-IP:9090"></div>
+<div class="fld"><label>Throttle ภาพ (ms ต่อเฟรม)</label>
       <input type="text" id="cfgThrottle" value="100"></div>
     <div class="fld"><label>จุดสูงสุดของ Point Cloud ต่อเฟรม</label>
       <input type="text" id="cfgMaxPts" value="14000"></div>
@@ -300,10 +258,14 @@
 <script src="js/config.js"></script>
 <script src="js/core.js"></script>
 <script src="js/rosbridge.js"></script>
+<script src="js/robot-profiles.js"></script>
+<script src="js/sensor-decoders.js"></script>
 <script src="js/mock.js"></script>
 <script src="js/panels-camera.js"></script>
 <script src="js/panels-lidar.js"></script>
 <script src="js/panels-depth.js"></script>
+<script src="js/vendor/three-0.160.1.min.js"></script>
+<script src="assets/x2-ultra-v1.3.0/model.js"></script>
 <script src="js/panels-pose.js"></script>
 <script src="js/panels-imu.js"></script>
 <script src="js/panels-slam.js"></script>
@@ -314,5 +276,6 @@
 <script src="js/demo.js"></script>
 <script src="js/tabs.js"></script>
 <script src="js/app.js"></script>
+<script src="js/shell.js"></script>
 </body>
 </html>

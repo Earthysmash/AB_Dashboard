@@ -90,7 +90,10 @@ function bindCamTopics(){
       const st=(camState[c.id] || {}).live;
       if(!st) return;
       st.cv.style.display="none"; st.img.style.display="block";
-      st.img.src="data:image/jpeg;base64,"+msg.data;
+      st.last=now();
+      const mime=(msg.format||"").toLowerCase().includes("png")?"image/png":"image/jpeg";
+      const data=typeof msg.data==="string"?msg.data:btoa(Array.from(msg.data||[],x=>String.fromCharCode(x)).join(""));
+      st.img.src="data:"+mime+";base64,"+data;
       st.fps.textContent=Bus.hz(c.topic).toFixed(1);
     });
   });
@@ -104,7 +107,7 @@ function tickCams(dt){
     if(!App.sim){
       /* Live tab with no frames yet: leave the canvas showing its blank
          backdrop rather than animating a fake room the operator might trust. */
-      if(!st.img.src){ st.fps.textContent="0.0"; }
+      if(!st.last || now()-st.last>3){ st.fps.textContent="Waiting / stale"; st.img.style.display="none"; st.cv.style.display="block"; vizEmpty(st.cv.getContext("2d"),st.cv.width,st.cv.height,"Waiting for fresh camera frames",""); }
       return;
     }
     st.phase+=dt;
@@ -126,6 +129,7 @@ function tickBigCam(){
     drawRoom(ctx,cv.width,cv.height,bigCam.hue,Mock.t,bigCam.id==="rear");
   }else{
     const st=(camState[bigCam.id] || {}).live;
-    if(st && st.img.src) ctx.drawImage(st.img,0,0,cv.width,cv.height);
+    if(st && st.last && now()-st.last<3 && st.img.complete && st.img.naturalWidth) ctx.drawImage(st.img,0,0,cv.width,cv.height);
+    else vizEmpty(ctx,cv.width,cv.height,"Waiting for fresh camera frames","");
   }
 }

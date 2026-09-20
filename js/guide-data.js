@@ -28,6 +28,16 @@ hero:{
 
 steps:[
 
+{
+  icon:"📡",
+  title:{th:"ใช้ AP ไม่มีอินเทอร์เน็ตได้ไหม?",en:"Can I use the robot AP without internet?"},
+  blocks:[
+    {p:{th:"ได้ ถ้ามี rosbridge และ rosapi ติดตั้งอยู่แล้ว ไม่ต้องติดตั้งซ้ำทุกครั้งที่ต่อ AP ส่วน ros2 topic list -t ใช้ได้โดยไม่ต้องมี rosbridge แต่แสดงผลใน terminal",en:"Yes, if rosbridge and rosapi are already installed. You do not reinstall them each time you use AP. ros2 topic list -t works without rosbridge, but displays results in the terminal."}},
+    {p:{th:"ตรวจด้วย ros2 pkg prefix rosbridge_server และ ros2 pkg prefix rosapi ใน SSH หลังเปิด ROS environment ถ้าได้ตำแหน่งแพ็กเกจ ให้ข้ามขั้นติดตั้ง หากยังไม่มี ให้เตรียมแพ็กเกจและ dependencies ขณะมีอินเทอร์เน็ตให้ตรงกับเครื่องหุ่นยนต์",en:"In SSH, after loading the ROS environment, run ros2 pkg prefix rosbridge_server and ros2 pkg prefix rosapi. If both return paths, skip installation. Otherwise prepare matching packages and dependencies while online."}},
+    {p:{th:"เว็บนี้ยังใช้ rosbridge สำหรับ topic และเซนเซอร์ ทางเลือก Python HTTP ยังไม่ได้เพิ่ม ส่วน sensor relay ลดขนาดข้อมูลแต่ยังส่ง ROS topic ดู README.md และ CONNECTIONS.md สำหรับขั้นตอนย่อไทย/อังกฤษ ใช้ IP ของ AP จริง ไม่ยึด IP ตัวอย่าง LAN",en:"This website still uses rosbridge for topics and sensors. The proposed Python HTTP alternative is not implemented. The sensor relay reduces payloads but still publishes ROS topics. See README.md and CONNECTIONS.md for the short bilingual guide. Use the actual AP address, not an example LAN address."}}
+  ]
+},
+
 /* ------------------------------------------------------------------ 1 */
 {
   icon:"🧰",

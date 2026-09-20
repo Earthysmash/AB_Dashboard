@@ -1,0 +1,65 @@
+/* A soft workspace rail, with motion confined to interface chrome. */
+body.has-sidebar{padding-left:0;transition:padding-left .28s cubic-bezier(.22,1,.36,1)}
+body.has-sidebar.sidebar-open{padding-left:72px}
+.app-sidebar{position:fixed;inset:0 auto 0 0;width:72px;z-index:110;display:flex;flex-direction:column;padding:20px 12px 14px;background:linear-gradient(155deg,#d4d9f7 0%,#c9cce8 48%,#ddd3e4 100%);color:#282a4a;border-right:1px solid #ffffff60;transform:translateX(-100%);visibility:hidden;transition:transform .28s cubic-bezier(.22,1,.36,1),visibility .28s;overflow-y:auto}
+.sidebar-open .app-sidebar{transform:translateX(0);visibility:visible}
+.app-sidebar svg,.sidebar-toggle svg{width:20px;height:20px;flex:none}
+.side-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 24px}
+.side-brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:750;font-size:17px;letter-spacing:-.5px}
+.side-brand>svg{width:26px;height:26px;color:#5145be}
+.side-brand-sub{display:block;font-size:8px;letter-spacing:1.4px;margin-top:4px;color:#666889}
+.side-icon{display:grid;place-items:center;width:30px;height:32px;padding:0;background:transparent;color:#474a70;border:0;border-radius:8px;cursor:pointer}
+.side-icon:hover{background:#ffffff55}
+.side-favorites{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px}
+.side-favorites a{display:grid;place-items:center;height:57px;border-radius:12px;background:#646b9c13;color:#5448c7;text-decoration:none;border:1px solid #ffffff24;transition:background .18s,transform .18s,box-shadow .18s}
+.side-favorites a:hover{background:#ffffff65;transform:translateY(-2px);box-shadow:0 5px 12px #66618c15}
+.side-favorites svg{width:25px;height:25px}
+.side-space{display:flex;align-items:center;gap:9px;font-size:12px;color:#5a5c7c;padding:0 12px;margin-bottom:26px}
+.space-orb{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#93efdf,#8576dc 65%,#5763b6);box-shadow:0 0 0 4px #ffffff25}
+.side-label{display:block;font-size:9px;font-weight:700;letter-spacing:1.8px;color:#73738e;margin:0 12px 10px}
+.side-link{width:100%;display:flex;align-items:center;gap:11px;min-height:43px;padding:10px 12px;margin:4px 0;border:1px solid transparent;border-radius:10px;color:#393b5c;background:transparent;text-decoration:none;font:500 13px/1.4 var(--thai);text-align:left;cursor:pointer;transition:background .18s,transform .18s,color .18s,box-shadow .18s}
+.side-link svg{width:18px;height:18px;color:#65628c}
+.side-link:hover{background:#ffffff40;transform:translateX(2px)}
+.side-link.active{background:#f7f6ffdb;border-color:#ffffffaa;color:#33296f;box-shadow:0 3px 8px #65608312}
+.side-link.active svg{color:#6551d9}
+.side-dot{display:none;margin-left:auto;width:5px;height:5px;border-radius:50%;background:#7d6bd8}
+.active .side-dot{display:block}
+.side-divider{height:1px;background:#9693b638;margin:20px 9px}
+.side-footer{display:flex;align-items:center;gap:10px;margin-top:auto;padding:30px 9px 3px;font-size:11px;font-weight:600;color:#555470}
+.side-footer small{display:block;font-weight:400;font-size:10px;color:#747089;margin-top:3px}
+.side-avatar{display:grid;place-items:center;width:30px;height:30px;background:#f8f5ff70;border:1px solid #ffffff60;border-radius:10px;color:#7260b0}
+.sidebar-toggle{display:grid;place-items:center;flex:none;padding:8px!important;border-radius:10px!important}
+.sidebar-shade{display:none}
+.app-sidebar :focus-visible,.sidebar-toggle:focus-visible{outline:2px solid #6351c8;outline-offset:3px}
+.has-sidebar .card{transition:border-color .2s,box-shadow .2s}
+.has-sidebar .card:hover{border-color:color-mix(in srgb,var(--blue) 35%,var(--line));box-shadow:0 5px 24px #6659a50a}
+.shell-ready .pane.on .card,.shell-ready main>.navigation-grid,.shell-ready main>.card{animation:workspace-enter .45s both;animation-delay:var(--enter-delay,0ms)}
+.has-sidebar .hbtn,.has-sidebar .pb,.has-sidebar .ab{transition:background .18s,box-shadow .18s,transform .18s}
+.has-sidebar .hbtn:hover,.has-sidebar .pb:hover,.has-sidebar .ab:hover{transform:translateY(-1px)}
+.has-sidebar button:active{transform:translateY(1px)}
+.has-sidebar .modal.on .mc{animation:workspace-enter .22s both}
+.has-sidebar .logo{background:linear-gradient(135deg,#6550dd,#a58cff);box-shadow:0 3px 15px #8b78ff20}
+@keyframes workspace-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+  body.has-sidebar.sidebar-open{padding-left:0}
+  .app-sidebar{width:72px;z-index:210;box-shadow:12px 0 45px #0003}
+  .sidebar-shade{position:fixed;inset:0;z-index:205;border:0;background:#0f102755;backdrop-filter:blur(3px);opacity:0;pointer-events:none;display:block;visibility:hidden;transition:opacity .25s,visibility .25s}
+  .sidebar-open .sidebar-shade{opacity:1;pointer-events:auto;visibility:visible}
+  body.sidebar-open{overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+  body.has-sidebar,.has-sidebar *,.has-sidebar *::before,.has-sidebar *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* Compact icon-only navigation rail. */
+.app-sidebar{padding:16px 10px}
+.side-top{justify-content:center;margin:0 0 22px}
+.side-link{justify-content:center;min-height:46px;padding:12px 0;gap:0}
+.side-link svg{width:21px;height:21px}
+.side-divider{margin:18px 7px}
+
+/* Compact model selector shared by both pages. */
+.robot-picker{gap:8px;font-size:11px;color:var(--tx3);letter-spacing:.2px}
+.robot-picker select{appearance:none;min-width:115px;padding:9px 30px 9px 13px;border:1px solid var(--line2);border-radius:12px;background-color:var(--card);color:var(--tx);font-weight:600;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4 3 3 3-3' fill='none' stroke='%23958eaf' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;transition:border-color .18s,box-shadow .18s}
+.robot-picker select:hover,.robot-picker select:focus-visible{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 12%,transparent);outline:none}
+#pose,#d_pose{aspect-ratio:20/17;width:100%;height:auto;display:block}

@@ -123,7 +123,7 @@ const DEMO = [
     {th:"หมายเลขท่ามาจากไฟล์ <code>McPresetMotion.msg</code> ของ SDK ตรง ๆ", en:"Motion IDs are taken verbatim from the SDK's <code>McPresetMotion.msg</code>."},
     {th:"สีหน้าไม่ผ่านสวิตช์ความปลอดภัย เพราะแสดงบนจอเท่านั้น ตัวหุ่นไม่ขยับ", en:"Facial expressions skip the safety gate — they are screen-only and move nothing."},
   ],
-  viz:`<div class="viz"><canvas id="d_pose" width="440" height="320"></canvas>
+  viz:`<div class="viz"><canvas id="d_pose" width="440" height="374"></canvas><div class="ov r" id="d_poseState">X2 Ultra · simulated preview</div>
        <div class="ov">ลาก = หมุน · Shift+ล้อ = ซูม</div></div>
        <div class="ctl">
          <div class="grp"><b>ท่าทาง (มือ/แขน) <i>arm gestures</i></b><div class="btns" id="d_gArm"></div></div>
@@ -177,7 +177,7 @@ function renderDemo(){
           <span class="th1">→ ไปโหมดใช้งานจริง</span><span class="en1">→ Go to live mode</span></button>
       </div>
     </div>
-    <div id="demoList">${DEMO.map((d,i)=>`
+    <div id="demoList">${DEMO.filter(d=>!["lidar2d","pc3d","slam"].includes(d.id)).map((d,i)=>`
       <article class="show">
         <div class="show-txt">
           <span class="step">${String(i+1).padStart(2,"0")}</span>

@@ -14,8 +14,8 @@ function setConn(text,kind){
 /* Push the socket's real state onto the status card and the offline hero. */
 function reflectConn(){
   if(App.sim) return;
-  if(ros.connected){
-    setConn("เชื่อมต่อแล้ว","ok");
+  if(ros.connected || rosSoc0.connected){
+    setConn(`SOC1: ${ros.connected?"online":"offline"} · SOC0: ${rosSoc0.connected?"online":App.cfg.soc0?"offline":"off"}`,"ok");
     document.body.classList.remove("offline");
   }else{
     setConn("ยังไม่เชื่อมต่อ","bad");
@@ -23,26 +23,20 @@ function reflectConn(){
   }
 }
 
-function connect(){
-  App.cfg.url=$("#cfgUrl").value.trim() || DEFAULTS.url;
-  App.cfg.throttle=+$("#cfgThrottle").value || DEFAULTS.throttle;
-  App.cfg.maxPts=+$("#cfgMaxPts").value || DEFAULTS.maxPts;
-  App.cfg.ip=ipFromUrl(App.cfg.url) || App.cfg.ip;
-  Prefs.save();
-  setConn("กำลังเชื่อมต่อ…","warn");
-  ros.connect(App.cfg.url);
-}
+function connect(){ connectBridges(); }
 
 ros.onstate=(ok)=>{
   if(ok){
     document.body.classList.remove("offline");
-    setConn("เชื่อมต่อแล้ว","ok");
-    discover();
-    readMode();
-  }else{
     reflectConn();
+    discover();
+    if(ros.connected && RobotProfiles.canCommand()) readMode();
+  }else{
+    reflectConn(); discover();
   }
 };
+
+rosSoc0.onstate=()=>{ reflectConn(); discover(); };
 
 async function readMode(){
   try{
@@ -56,13 +50,11 @@ async function readMode(){
    the rest are not, so the log stays readable. */
 setInterval(()=>{
   if(App.sim || App.tab!=="live") return;
-  if(ros.connected || !App.cfg.autoRetry) return;
-  /* Don't stack a second socket on one that is still handshaking — that is
-     what produces a console full of "closed before the connection was
-     established" warnings. */
-  if(ros.ws && ros.ws.readyState===0) return;
-  ros.quiet=true;
-  ros.connect(App.cfg.url);
+  if(!App.cfg.autoRetry) return;
+  for(const [b,url] of [[ros,App.cfg.url],[rosSoc0,App.cfg.soc0]]){
+    if(!url||b.connected||b.ws?.readyState===0) continue;
+    b.quiet=true;b.connect(url);
+  }
 },10000);
 
 /* ---------------------------------------------------------- GLOBAL CONTROLS */
@@ -79,7 +71,7 @@ function wireControls(){
   };
   $("#cfgDisconnect").onclick=()=>{
     App.cfg.autoRetry=false; Prefs.save();
-    ros.close();
+    ros.close(); rosSoc0.close(); clearSensorState();
     reflectConn();
     log("ตัดการเชื่อมต่อแล้ว — ปิดการลองใหม่อัตโนมัติ","w");
   };
@@ -133,9 +125,9 @@ function wireControls(){
   };
 
   /* point-cloud colour mode + spin */
-  $("#pcH").onclick=()=>{ PC.mode="h"; $("#pcH").classList.add("on"); $("#pcR").classList.remove("on"); };
-  $("#pcR").onclick=()=>{ PC.mode="r"; $("#pcR").classList.add("on"); $("#pcH").classList.remove("on"); };
-  $("#pcSpin").onchange=e=>PC.spin=e.target.checked;
+  $("#pcH") && ($("#pcH").onclick=()=>{ PC.mode="h"; $("#pcH").classList.add("on"); $("#pcR").classList.remove("on"); });
+  $("#pcR") && ($("#pcR").onclick=()=>{ PC.mode="r"; $("#pcR").classList.add("on"); $("#pcH").classList.remove("on"); });
+  if($("#pcSpin")) $("#pcSpin").onchange=e=>PC.spin=e.target.checked;
 
   /* auto → light → dark → auto. Auto is the interesting one: instruments on
      dark, the setup guide on white, without the operator managing it. */
@@ -225,6 +217,7 @@ function frame(){
 /* ---------------------------------------------------------------- BOOT */
 (function boot(){
   Prefs.load();
+  RobotProfiles.load();
   if(!document.body.getAttribute("data-lang")) document.body.setAttribute("data-lang","both");
   applyTheme();
 
@@ -255,17 +248,18 @@ function frame(){
   $("#camCount").textContent=CAMS.length+" มุมมอง";
 
   wireControls();
+  RobotProfiles.init();
   Tabs.init();
   measureHeader();
   window.addEventListener("resize",measureHeader);
 
   setInterval(()=>{ $("#clock").textContent=new Date().toTimeString().slice(0,8); },1000);
-  setInterval(()=>{ if($("#discModal").classList.contains("on")) renderDisc(); },1200);
+  setInterval(()=>{ if($("#discModal").classList.contains("on") && !$("#topicBindings").contains(document.activeElement)) renderDisc(); },1200);
 
   log("X2 Command Center พร้อมใช้งาน","s");
   log("เริ่มต้นที่โหมดใช้งานจริง — กำลังลองเชื่อมต่อ "+App.cfg.url,"i");
   log("ยังไม่มีหุ่นยนต์? เปิดแท็บ “โหมดสาธิต” เพื่อดูว่าแต่ละแผงทำงานอย่างไร","i");
 
-  if(App.tab==="live") connect();
+  if(App.tab==="live"){ if(App.cfg.url) ros.connect(App.cfg.url); if(App.cfg.soc0) rosSoc0.connect(App.cfg.soc0); reflectConn(); }
   frame();
 })();
