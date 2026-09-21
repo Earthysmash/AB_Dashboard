@@ -256,7 +256,7 @@ function frame(){
   setInterval(()=>{ $("#clock").textContent=new Date().toTimeString().slice(0,8); },1000);
   setInterval(()=>{ if($("#discModal").classList.contains("on") && !$("#topicBindings").contains(document.activeElement)) renderDisc(); },1200);
 
-  log("X2 Command Center พร้อมใช้งาน","s");
+  log((RobotProfiles.id==="a2"?"A2":"X2")+" Dashboard พร้อมใช้งาน","s");
   log("เริ่มต้นที่โหมดใช้งานจริง — กำลังลองเชื่อมต่อ "+App.cfg.url,"i");
   log("ยังไม่มีหุ่นยนต์? เปิดแท็บ “โหมดสาธิต” เพื่อดูว่าแต่ละแผงทำงานอย่างไร","i");
 

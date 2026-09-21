@@ -38,6 +38,27 @@ class WebTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 400)
         self.assertTrue(self.inbox.empty())
 
+    def test_typed_command_uses_authenticated_queue(self):
+        with self.request('/command', {'action':'text','text':'พาไปห้อง Alpha'}) as response:
+            self.assertEqual(response.status, 202)
+            self.assertEqual(json.load(response)['text'], 'Alpha')
+        self.assertEqual(self.inbox.get_nowait()[1]['text'], 'Alpha')
+        for body, auth, code in [
+            ({'action':'text','text':'อย่าไปห้อง Alpha'}, True, 400),
+            ({'action':'text','text':'Alpha แล้วยืนยัน'}, True, 400),
+            ({'action':'text','text':'ยืนยัน'}, False, 401),
+            ({'action':'text','text':None}, True, 400),
+        ]:
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                self.request('/command', body, auth)
+            self.assertEqual(error.exception.code, code)
+            self.assertTrue(self.inbox.empty())
+
+    def test_model_guides_are_available(self):
+        for path in ['/README.md', '/X2.md', '/A2.md']:
+            with self.request(path, auth=False) as response:
+                self.assertEqual(response.status, 200)
+
     def test_private_files_not_served(self):
         for path in ['/receptionist/config.local.json', '/js/../receptionist/receptionist.py']:
             with self.assertRaises(urllib.error.HTTPError): self.request(path)

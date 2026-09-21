@@ -1,0 +1,10 @@
+{
+  "camera": {
+    "input": "/aima/hal/fish_eye_camera/chest_left/color",
+    "output": "/dashboard/a2/chest_left/image/compressed",
+    "width": 640,
+    "fps": 10,
+    "quality": 75,
+    "reliable": false
+  }
+}

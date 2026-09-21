@@ -167,14 +167,15 @@
     </div>
 
     <div class="card">
-      <h3>ผู้ช่วยเสียง (Voice Agent)<span class="tag ok">● LLM Agent</span></h3>
+      <h3>ข้อความเป็นเสียง (X2)<span class="tag">TTS · ยังไม่มี LLM</span></h3>
       <div class="body">
+        <p id="a2CommandLink" hidden>A2: <a href="navigation.html">เปิดช่องพิมพ์คำสั่งใน Navigation →</a></p>
         <div class="chat" id="chat">
-          <div class="ph">พิมพ์คำถาม หรือพูดผ่านไมค์หุ่นยนต์<br>เพื่อเริ่มสนทนา</div>
+          <div class="ph">พิมพ์ข้อความให้ X2 พูด หรือถามข้อมูลสถานะ<br>ยังไม่ได้เชื่อมไมโครโฟนหรือ Qwen</div>
         </div>
         <div class="row" style="margin-top:9px;flex-wrap:nowrap">
           <input type="text" id="chatIn" style="flex:1"
-            placeholder='พิมพ์คำถาม เช่น "ข้างหน้ามีอะไร" หรือ "เดินหน้า 1 เมตร"'>
+            placeholder='ข้อความที่จะพูด หรือ “แบตเตอรี่”'>
           <button class="pb" id="chatSend">ส่ง</button>
         </div>
       </div>

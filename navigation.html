@@ -14,7 +14,6 @@
 <header><div class="hd"><div class="logo">⌖</div><div><div class="ttl">AgiBot <b data-robot-name>X2 Ultra</b> <span>Navigation</span></div><div class="sttl">Live scans · Robot SLAM map · ROS 2 topics</div></div><div class="sp"></div>
 <label class="robot-picker">Robot <select id="robotModel" aria-label="Robot model"><option value="x2">X2 Ultra</option><option value="a2">A2 Ultra</option></select></label><a class="hbtn" href="x2_command_center.html">← Dashboard</a><button class="hbtn" id="topicsBtn">Topics</button><button class="hbtn" id="setBtn">Connection</button></div></header>
 <main class="wrap"><div class="srail"><span id="sConn" class="spill">Disconnected</span><span id="sTopics">—</span><span class="sp"></span><span>Live data only · View in sensor frame</span></div>
-<p class="note"><a href="navigation_demo.html">↗ Navigation sandbox / ทดลองคลิกแผนที่และวางหุ่นยนต์</a> — offline path preview, no robot commands.</p>
 <div class="note">Connect SOC1 and, if needed, SOC0 in Connection. Choose LiDAR, odometry and map sources in Topics. SLAM is produced on the robot. A2 receptionist controls below use a separate Python connection and can request movement.</div>
 <section class="card receptionist" aria-labelledby="recTitle">
 <details style="padding:14px"><summary>📖 Connection &amp; map import / วิธีเชื่อมต่อและนำเข้าแผนที่</summary>
@@ -23,7 +22,7 @@
 <p>3. เปิด rosbridge ที่ติดตั้งไว้ / Start the installed bridge: <code>ros2 launch rosbridge_server rosbridge_websocket_launch.xml</code></p>
 <p>4. ใน Connection ใส่ / Enter <code>ws://ROBOT_IP:9090</code>, then choose the LiDAR/map sources in Topics. ใช้ AP ได้โดยไม่มีอินเทอร์เน็ตถ้าติดตั้งแพ็กเกจไว้แล้ว / Installed packages work offline over AP.</p>
 <p>5. สำหรับ A2 v2.1 รันสคริปต์ export บน Orin แล้วคัดลอก JSON กลับมา / For A2 v2.1, run <code>python3 export-a2-map.py --output a2-map.json</code> on Orin after copying the script from tools/. Copy the result to your PC with scp and click ↥ Import map.</p>
-<p>นำเข้าได้เฉพาะ PNG หรือ AimDK map JSON เป็นภาพตัวอย่าง ไม่เปลี่ยนแผนที่หุ่นยนต์ / PNG or AimDK map JSON imports are previews only. Full commands: <a href="MAP_IMPORT.md">MAP_IMPORT.md</a>. Use ☀/☾ in the header to change theme.</p>
+<p>นำเข้าได้เฉพาะ PNG หรือ AimDK map JSON เป็นภาพตัวอย่าง ไม่เปลี่ยนแผนที่หุ่นยนต์ / PNG or AimDK map JSON imports are previews only. Full commands: <a href="A2.md#maps">A2 — นำเข้าแผนที่</a>. Use ☀/☾ in the header to change theme.</p>
 </details>
 <h3 id="recTitle">Receptionist <span class="tag">A2 Ultra · AimDK 2.1</span><span id="recBadge" class="tag">Offline</span></h3>
 <div class="body">
@@ -32,6 +31,12 @@
 <p class="note">Open this page through the Python server using the SSH tunnel. The token stays in memory. Disconnecting this panel does not stop an active trip.</p>
 <div class="rec-layout"><div><label for="recRoom">Destination</label><select id="recRoom" disabled><option value="">Connect to load configured rooms</option></select><div class="rec-actions"><button class="pb" id="recSelect" disabled>Select room</button><button class="pb g" id="recConfirm" disabled>Confirm trip</button><button class="pb" id="recResume" disabled>Resume</button><button class="pb r" id="recStop" disabled>Stop / cancel</button></div></div>
 <div class="rec-status" aria-live="polite"><strong id="recState">Not connected</strong><p id="recReason">No robot commands have been sent.</p><dl><dt>Room</dt><dd id="recDestination">—</dd><dt>Navigation</dt><dd id="recNav">—</dd><dt>Visitor</dt><dd id="recGuest">—</dd></dl></div></div>
+<form id="recTextForm">
+<label for="recText">พิมพ์คำสั่ง A2 / Typed command</label>
+<div class="rec-actions"><input id="recText" maxlength="200" placeholder="พาไปห้อง สิงคโปร์" autocomplete="off" disabled><button id="recTextSend" class="pb" type="submit" disabled>ส่งคำสั่ง</button></div>
+<p class="note">ใช้ชื่อห้องที่ตั้งไว้ หรือ “พาไปห้อง ชื่อห้อง”, “ยืนยัน”, “หยุด”, “ไปต่อ” · ตัวแปลคำสั่งตามรูปแบบ ยังไม่มี Qwen LLM/TTS · เลือกห้องก่อน แล้วยืนยันแยกอีกครั้ง</p>
+</form>
+<p><a href="A2.md#install">คู่มือติดตั้งแยกตามเครื่อง</a> · <a href="A2.md#qwen-tts">ฝึก Qwen-TTS ภาษาไทย</a></p>
 <p id="recMessage" role="status"></p><p class="note">Fresh health, obstacle, visitor and motion feedback is required before a trip. Software Stop requests cancellation; use the robot’s independent stop if stopping is unconfirmed.</p>
 </div></section>
 <div class="navigation-grid"><section><h2>Live LiDAR</h2>    <div class="duo">

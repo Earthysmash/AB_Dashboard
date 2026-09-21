@@ -4,7 +4,7 @@ const {pathToFileURL}=require('node:url');
 const {resolve}=require('node:path');
 const pageURL=name=>pathToFileURL(resolve(__dirname,'..',name)).href;
 (async()=>{
-const browser=await chromium.launch({headless:true,channel:'msedge'}), context=await browser.newContext({viewport:{width:1440,height:1000}});
+const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL || 'msedge'}), context=await browser.newContext({viewport:{width:1440,height:1000}});
 await context.addInitScript(()=>{
  localStorage.setItem('agibot.profiles',JSON.stringify({x2:{url:'ws://soc1:9090',soc0:'ws://soc0:9090',bindings:{}},a2:{url:'ws://a2:9090',soc0:'',bindings:{}}}));
  window.sent=[];
@@ -45,6 +45,12 @@ await p.locator('#robotModel').selectOption('a2');await p.waitForTimeout(300);as
 assert.equal(await p.evaluate(()=>sent.every(x=>x.url==='ws://a2:9090')),true);
 assert.equal(await p.evaluate(()=>sent.some(x=>x.op==='publish'||x.op==='advertise')),false);
 await p.goto(pageURL('x2_command_center.html'));await p.waitForTimeout(200);assert.equal(await p.locator('#motionSw').isDisabled(),true);
+assert.deepEqual(await p.evaluate(()=>CAMS.map(c=>c.name)),['หัวด้านหน้า · RGB-D','หน้าอกกลาง · Interactive','เอวด้านหน้า · RGB-D','หน้าอกซ้าย · Fisheye','หน้าอกขวา · Fisheye']);
+assert.equal(await p.locator('#chatIn').isDisabled(),true);
+assert.equal(await p.locator('#a2CommandLink').isVisible(),true);
+assert.equal(await p.evaluate(()=>T.camRear),'/dashboard/a2/waist_front/image/compressed');
+await p.evaluate(()=>sendChat());
+assert.equal(await p.evaluate(()=>sent.some(x=>x.op==='call_service' && x.service?.includes('PlayTts'))),false);
 await p.setViewportSize({width:390,height:844});
 assert.deepEqual(errors,[]);console.log('PASS: both pages boot, depth routing, demo isolation, duplicate SOC selection, reconnect, real map, stale data, A2 command lock, no navigation publications.');
 await browser.close();

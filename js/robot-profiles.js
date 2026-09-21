@@ -6,6 +6,30 @@ const RobotProfiles={
     if(!this.data||typeof this.data!=="object") this.data={};
     if(!this.data[this.id]) this.data[this.id]={url:this.id==="x2"?App.cfg.url:"",soc0:"",bindings:{}};
     const p=this.data[this.id]; App.cfg.url=p.url||""; App.cfg.soc0=p.soc0||"";
+    if(this.id==="a2"){
+      // Old A2 bindings used X2 slot names. Require explicit rebinding once.
+      if(p.cameraSchema!==2){
+        p.bindings=p.bindings||{};
+        for(const role of ["camRGB","camCenter","camRear","camSL","camSR"]) delete p.bindings[role];
+        p.cameraSchema=2;
+      }
+      const slots=[
+        ["camRGB","หัวด้านหน้า · RGB-D","head_front"],
+        ["camCenter","หน้าอกกลาง · Interactive","interactive"],
+        ["camRear","เอวด้านหน้า · RGB-D","waist_front"],
+        ["camSL","หน้าอกซ้าย · Fisheye","chest_left"],
+        ["camSR","หน้าอกขวา · Fisheye","chest_right"]
+      ];
+      slots.forEach(([role,name,key],i)=>{
+        T[role]="/dashboard/a2/"+key+"/image/compressed";
+        Object.assign(CAMS[i],{name,topic:T[role]});
+        ROLES[role][0]=name;
+      });
+      T.depth="/aima/hal/rgbd_camera/head_front/depth";
+      T.lidar="/aima/hal/lidar/neck/pointcloud";
+      T.imu="/body_drive/imu/data";
+      this.save();
+    }
   },
   current(){return this.data[this.id];},
   save(){
@@ -18,7 +42,10 @@ const RobotProfiles={
     el.onchange=()=>{ this.save(); try{localStorage.setItem("agibot.robot",el.value);}catch{}; ros.close();rosSoc0.close();location.reload(); };
     $("#cfgSoc0").value=App.cfg.soc0||"";
     document.querySelectorAll("[data-robot-name]").forEach(e=>e.textContent=this.id==="x2"?"X2 Ultra":"A2 Ultra");
-    if(this.id==="a2"){const model=$("#urdfTag");if(model)model.textContent="A2 model not configured";}
+    if(this.id==="a2"){
+      const note=$("#a2CommandLink");if(note)note.hidden=false;
+      const input=$("#chatIn");if(input){input.disabled=true;input.placeholder="ใช้ช่องคำสั่ง A2 ในหน้า Navigation";}
+      const model=$("#urdfTag");if(model)model.textContent="A2 model not configured";}
     if(!this.canCommand()){
       document.querySelectorAll("#motionSw,#estopBtn,#gArm button,#gHead button,#gFace button,#poBtn,#chatSend").forEach(e=>e.disabled=true);
       const hint=$("#motionHint"); if(hint) hint.textContent="A2 topic inspection — command interface not configured";

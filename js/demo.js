@@ -11,18 +11,14 @@
 const DEMO = [
 {
   id:"cams",
-  title:{th:"กล้อง 5 ตัวรอบหัว", en:"Five cameras around the head"},
+  title:{th:"ช่องกล้องตามรุ่นที่เลือก", en:"Camera slots for the selected model"},
   p:{
-    th:"X2 มีกล้องห้าตัว: RGBD ด้านหน้า, กล้องกลาง, กล้องหลังมุมกว้าง และกล้องคู่ stereo ซ้าย-ขวา " +
-       "ทั้งหมดส่งภาพออกมาเป็น JPEG บีบอัดแล้ว แดชบอร์ดจึงเอามาแสดงได้ตรง ๆ โดยไม่ต้องแปลงอะไรเพิ่ม " +
-       "คลิกที่ภาพใดก็ได้เพื่อดูขนาดใหญ่",
-    en:"The X2 carries five cameras: a front RGBD unit, a centre camera, a wide rear view, and a " +
-       "left/right stereo pair. All of them publish pre-compressed JPEG, which is why the dashboard " +
-       "can show them with no conversion step. Click any tile to enlarge it.",
+    th:"A2 Ultra: หัวหน้า, เอวหน้า, หน้าอกกลาง และ fisheye หน้าอกซ้าย/ขวา ส่วน X2 ใช้ช่องหน้า/กลาง/หลัง/stereo ตาม profile ช่องที่แสดงไม่ได้ยืนยันว่าพบกล้องจริง คลิกภาพเพื่อขยาย",
+    en:"A2 Ultra: front head, front waist, central chest and left/right chest fisheyes. X2 uses its own front/centre/rear/stereo slots. Displayed slots do not confirm detected hardware. Click to enlarge."
   },
   facts:[
     {th:"ภาพในโหมดสาธิตนี้วาดขึ้นเอง ไม่ได้มาจากกล้องจริง", en:"These demo frames are drawn procedurally — no real camera involved."},
-    {th:"ของจริงมาจาก topic <code>/rgb_image/compressed</code> ของแต่ละตัว", en:"Live frames arrive on each camera's <code>/rgb_image/compressed</code> topic."},
+    {th:"ภาพสดต้องผูก topic JPEG/PNG ให้ตรงตำแหน่ง กล้อง raw ของ A2 ใช้ relay ก่อน", en:"Bind the matching JPEG/PNG topic; raw A2 images need the sensor relay."},
   ],
   viz:`<div class="cams" id="d_cams"></div>`,
 },

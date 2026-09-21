@@ -8,6 +8,8 @@
     const ready = connected && !busy && a2();
     $('recConnect').disabled = connected || busy || !a2();
     $('recDisconnect').disabled = !connected && !token;
+    $('recText').disabled = !ready;
+    $('recTextSend').disabled = !ready;
     $('recRoom').disabled = !ready || state?.state !== 'IDLE';
     $('recSelect').disabled = !ready || state?.state !== 'IDLE' || !$('recRoom').value;
     $('recConfirm').disabled = !ready || state?.state !== 'CONFIRMING';
@@ -20,7 +22,11 @@
     const response = await fetch(path, {method: body ? 'POST' : 'GET', cache:'no-store',
       headers:{Authorization:`Bearer ${token}`, ...(body ? {'Content-Type':'application/json'} : {})},
       body: body ? JSON.stringify(body) : undefined, signal:AbortSignal.timeout(4000)});
-    if (!response.ok) throw new Error(`Supervisor HTTP ${response.status}`);
+    if (!response.ok) {
+      const payload = await response.json().catch(()=>({}));
+      const error = new Error(payload.error || `Supervisor HTTP ${response.status}`);
+      error.status = response.status; throw error;
+    }
     return response.json();
   }
   function render(s) {
@@ -73,6 +79,24 @@
     } catch(e) { if (epoch === generation) lost(e); }
     finally { busy = false; controls(); }
   }
+  $('recTextForm').onsubmit = async event => {
+    event.preventDefault();
+    if (!connected || busy || !a2()) return;
+    const text = $('recText').value.trim(); if (!text) return;
+    const epoch = generation; busy = true; controls();
+    try {
+      const result = await api('/command', {action:'text', text});
+      if (epoch === generation) {
+        $('recText').value = '';
+        $('recMessage').textContent = `เข้าคิวคำสั่ง: ${result.text} — ดูสถานะด้านบน การเข้าคิวไม่ได้ยืนยันว่าหุ่นทำงานสำเร็จ`;
+      }
+    } catch(e) {
+      if (epoch === generation) {
+        if (e.status === 400) $('recMessage').textContent = e.message;
+        else lost(e);
+      }
+    } finally { busy = false; controls(); }
+  };
   for (const [id,action] of [['recSelect','room'],['recConfirm','confirm'],['recResume','resume'],['recStop','stop']]) $(id).onclick = () => command(action);
   $('robotModel').addEventListener('change', controls); $('recRoom').addEventListener('change', controls); controls();
 })();

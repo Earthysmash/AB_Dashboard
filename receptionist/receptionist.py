@@ -17,6 +17,7 @@ import time
 
 from aimdk21 import AimDK21, MockNavigation
 from controller import Journal, Receptionist
+from text_commands import parse_text
 
 ROOT = Path(__file__).resolve().parent
 
@@ -91,7 +92,7 @@ def make_server(port, token, inbox, status, rooms=None):
             return hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + token)
 
         def do_GET(self):
-            if self.path in {"/", "/navigation.html", "/navigation_demo.html", "/NAVIGATION_DEMO.md", "/x2_command_center.html", "/MAP_IMPORT.md", "/CONNECTIONS.md", "/README.md"} or self.path.startswith(("/css/", "/js/", "/assets/")):
+            if self.path in {"/", "/navigation.html", "/x2_command_center.html", "/README.md", "/X2.md", "/A2.md"} or self.path.startswith(("/css/", "/js/", "/assets/")):
                 root = ROOT.parent.resolve()
                 path = (root / ("navigation.html" if self.path == "/" else self.path.lstrip("/"))).resolve()
                 if not path.is_relative_to(root) or not path.is_file() or path.suffix not in {".html", ".css", ".js", ".png", ".svg", ".jpg", ".md"}:
@@ -119,6 +120,9 @@ def make_server(port, token, inbox, status, rooms=None):
                 if not isinstance(event, dict): raise ValueError("Object required")
                 if self.path == "/command":
                     action = event.get("action")
+                    if action == "text":
+                        event = parse_text(event.get("text"), rooms or [])
+                        action = event["action"]
                     if action == "room":
                         text = event.get("name")
                         if text not in [room["name"] for room in (rooms or [])]:
@@ -137,7 +141,7 @@ def make_server(port, token, inbox, status, rooms=None):
                 if kind == "speech" and (not isinstance(event.get("text"), str) or len(event["text"]) > 200):
                     raise ValueError("Short transcript required")
                 inbox.put_nowait((time.monotonic() - max(age, 0), event))
-                self.reply(202, {"queued": True})
+                self.reply(202, {"queued": True, "text": event.get("text")})
             except queue.Full:
                 self.reply(503, {"error": "Queue full; sample was not accepted"})
             except (ValueError, OSError) as exc:

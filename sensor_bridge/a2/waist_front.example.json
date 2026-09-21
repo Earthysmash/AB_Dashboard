@@ -1,0 +1,10 @@
+{
+  "camera": {
+    "input": "/aima/hal/rgbd_camera/waist_front/color",
+    "output": "/dashboard/a2/waist_front/image/compressed",
+    "width": 640,
+    "fps": 10,
+    "quality": 75,
+    "reliable": false
+  }
+}

@@ -165,6 +165,7 @@ function localAnswer(q){
 }
 
 async function sendChat(){
+  if(!RobotProfiles.canCommand()) return;
   const inp=$("#chatIn");
   const q=inp.value.trim(); if(!q) return;
   inp.value=""; addMsg(q,"u");

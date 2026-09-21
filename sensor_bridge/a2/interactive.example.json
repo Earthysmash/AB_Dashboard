@@ -1,0 +1,10 @@
+{
+  "camera": {
+    "input": "/aima/hal/camera/interactive/color",
+    "output": "/dashboard/a2/interactive/image/compressed",
+    "width": 640,
+    "fps": 10,
+    "quality": 75,
+    "reliable": false
+  }
+}

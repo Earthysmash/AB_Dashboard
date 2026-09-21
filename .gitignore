@@ -5,3 +5,15 @@ node_modules/
 # never commit the AgiBot SDK drop or anything commercial
 aimdk-*/
 COMMERCIAL-INTERNAL.md
+
+# Local sessions, datasets and model weights
+.env
+.venv*/
+__pycache__/
+*.pyc
+**/config.local.json
+**/streams.local.json
+receptionist/runtime/
+qwen_workspace/
+*.safetensors
+sensor_bridge/a2/*.local.json
