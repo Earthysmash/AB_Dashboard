@@ -1,8 +1,0 @@
-# Install the CUDA-matched torch + torchaudio pair first (A2.md#install).
-qwen-tts==0.1.1
-soundfile
-huggingface-hub
-safetensors
-tensorboard
-packaging
-ninja

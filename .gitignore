@@ -1,19 +1,20 @@
-.DS_Store
-node_modules/
-*.log
-
-# never commit the AgiBot SDK drop or anything commercial
-aimdk-*/
-COMMERCIAL-INTERNAL.md
-
-# Local sessions, datasets and model weights
-.env
-.venv*/
+# Python
+.venv/
 __pycache__/
 *.pyc
-**/config.local.json
-**/streams.local.json
-receptionist/runtime/
-qwen_workspace/
-*.safetensors
-sensor_bridge/a2/*.local.json
+
+# Node (web/dist IS committed: the console runs without Node.js)
+web/node_modules/
+
+# Runtime data on this PC: settings, rooms/tours, command log
+data/
+
+# Robot inspection output (internal addresses, serial number)
+tools/robot-inspect/output/
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

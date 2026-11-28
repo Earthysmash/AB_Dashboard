@@ -1,5 +1,0 @@
-{
-  "camera": {"input": "/REPLACE_WITH_ACTUAL/image_raw", "output": "/dashboard/front/image/compressed", "width": 640, "fps": 20, "quality": 75, "reliable": false},
-  "depth": {"input": "", "output": "/dashboard/depth/image", "width": 320, "fps": 10, "reliable": false},
-  "lidar": {"input": "", "output": "/dashboard/lidar/points", "points": 4000, "fps": 10, "reliable": false}
-}
